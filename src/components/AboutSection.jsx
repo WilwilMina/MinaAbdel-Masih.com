@@ -75,7 +75,7 @@ function AboutSection() {
 
         <div className="about-photo">
           <img
-            src="/images/minarouma@gmail.com-8c673407/minarouma@gmail.com-1.jpg"
+            src="/images/portrait.webp"
             alt="Mina Abdel-Masih"
           />
 
