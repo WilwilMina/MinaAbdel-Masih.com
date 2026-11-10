@@ -2,6 +2,25 @@ node_modules
 dist
 .DS_Store
 
+# Test and tooling output.
+coverage/
+reports/
+.stryker-tmp/
+test-results/
+playwright-report/
+
+# Per-task git worktrees that agents work in. Each is a full checkout.
+.claude/worktrees/
+
+# Local-only notes and reference material. This repo is PUBLIC:
+# reference-designs/ holds screenshots of other people's portfolios (their
+# names and emails are visible), and the rest are working notes.
+/reference-designs/
+/CLAUDE1.md
+/resume-bullets-explained.md
+/image.png
+desktop.ini
+
 # Secrets. `.env` alone matches only that exact name, and `.env*.local` misses
 # `.env.production` / `.env.development` — so ignore the whole family and
 # re-allow a committed example file if one is ever added.
