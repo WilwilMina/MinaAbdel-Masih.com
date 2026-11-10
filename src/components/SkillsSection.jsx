@@ -9,10 +9,11 @@
   The canvas chunk (and its textures) is only requested once the section
   comes within ~600px of the viewport; until then, and while it loads, the
   same pills show. Once loaded it stays mounted — the canvas pauses its own
-  rendering when off-screen.
+  rendering when off-screen. If the chunk fails to load, the pills stay.
 */
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { stack, certifications } from '../data/skills.js'
+import ErrorBoundary from './ErrorBoundary.jsx'
 import './Skills.css'
 
 const SkillsCanvas = lazy(() => import('./canvas/SkillsCanvas.jsx'))
@@ -99,9 +100,14 @@ function SkillsSection() {
         {canvasAllowed ? (
           <>
             {near ? (
-              <Suspense fallback={<SkillPills items={withLogos} />}>
-                <SkillsCanvas items={withLogos} columns={4} />
-              </Suspense>
+              // If the chunk never arrives (a dropped connection, or a deploy
+              // that replaced the file since this page was opened), keep the
+              // pills rather than letting the failure blank the whole page.
+              <ErrorBoundary fallback={<SkillPills items={withLogos} />}>
+                <Suspense fallback={<SkillPills items={withLogos} />}>
+                  <SkillsCanvas items={withLogos} columns={4} />
+                </Suspense>
+              </ErrorBoundary>
             ) : (
               <SkillPills items={withLogos} />
             )}

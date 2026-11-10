@@ -27,9 +27,13 @@ const chunkRequested = vi.fn()
 /* Registered afresh per test with vi.doMock: a module mocked once with
    vi.mock stays cached across vi.resetModules, so its factory would only
    ever count the first import in the file. */
-function mockCanvasChunk() {
+function mockCanvasChunk({ fails = false } = {}) {
   vi.doMock('../../src/components/canvas/SkillsCanvas.jsx', () => {
     chunkRequested()
+    // A throwing factory makes the dynamic import() reject, like a 404'd
+    // chunk after a redeploy or a dropped connection. Vitest wraps the error
+    // in its own "error when mocking a module" message; the cause is this one.
+    if (fails) throw new Error('Failed to fetch dynamically imported module')
     return {
       default: function FakeSkillsCanvas({ items }) {
         return <div data-testid="skills-canvas">{items.length} balls</div>
@@ -91,9 +95,9 @@ function stubIntersectionObserver() {
   }
 }
 
-async function renderFreshSection() {
+async function renderFreshSection({ chunkFails = false } = {}) {
   vi.resetModules()
-  mockCanvasChunk()
+  mockCanvasChunk({ fails: chunkFails })
   const { default: SkillsSection } = await import('../../src/components/SkillsSection.jsx')
   const utils = render(<SkillsSection />)
   await act(async () => {}) // let mount effects (matchMedia, observer) run
@@ -152,6 +156,37 @@ describe('SkillsSection — loading the 3D canvas', () => {
     expect(screen.getByTestId('skills-canvas')).toBeTruthy()
     expect(io.observers.every((o) => o.targets.size === 0)).toBe(true)
     expect(chunkRequested).toHaveBeenCalledTimes(1)
+  })
+
+  /* Without an error boundary a rejected lazy import unmounts the whole app:
+     a visitor who scrolls to Skills after a redeploy replaced the hashed
+     chunk would get a blank page. */
+  it('R7: falls back to pills and keeps the section when the canvas chunk fails to load', async () => {
+    // React logs the caught error, and in development it also re-throws it as
+    // a window "error" event that jsdom prints. Silence both for this test.
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const swallow = (event) => event.preventDefault()
+    window.addEventListener('error', swallow)
+    try {
+      stubDesktop({ reducedMotion: false })
+      const io = stubIntersectionObserver()
+      await renderFreshSection({ chunkFails: true })
+
+      await act(async () => io.report(true))
+      await waitFor(() => expect(chunkRequested).toHaveBeenCalledTimes(1))
+      // Let the rejection reach React and the re-render settle.
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0))
+      })
+
+      expect(screen.getByRole('heading', { name: 'Skills & Tools' })).toBeTruthy()
+      expect(screen.getByRole('heading', { name: 'Certifications' })).toBeTruthy()
+      expect(screen.getByText('Java')).toBeTruthy()
+      expect(screen.queryByTestId('skills-canvas')).toBeNull()
+    } finally {
+      window.removeEventListener('error', swallow)
+      quiet.mockRestore()
+    }
   })
 
   it('R5: never requests the chunk under reduced motion, even when the section is in view', async () => {
