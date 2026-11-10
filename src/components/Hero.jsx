@@ -33,8 +33,7 @@ function Hero() {
         </h2>
 
         <p className="sub-intro">
-          Computer Science student at NC State. I build full-stack systems, explore AI,
-          and write code that solves real problems.
+          I'm Mina, a CS student at NC State. Most of my projects always start with me wondering, "Is it possible for me to build this?" and spending a whole lot of time trying to figure it out.
         </p>
 
         <div className="hero-ctas">

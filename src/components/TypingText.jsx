@@ -8,7 +8,7 @@
   The animated span is decorative: it's aria-hidden and paired with an sr-only
   copy of the full list. A screen reader pointed at a span that mutates every
   110ms announces garbage, and Google built a search snippet out of this
-  element caught mid-word ("I'm a Enginee Computer Science student..."). State
+  element caught mid-word ("I'm a Enginee  Science student..."). State
   therefore starts on the first complete word rather than "", so the DOM holds
   a real word before the loop begins instead of an empty string.
 */

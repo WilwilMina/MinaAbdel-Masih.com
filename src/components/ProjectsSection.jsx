@@ -75,8 +75,7 @@ function ProjectsSection() {
             Featured <span className="accent-text">Projects</span>
           </h2>
           <p className="projects-subtitle">
-            A selection of my work — blending code, creativity, and problem-solving
-            into real-world solutions.
+            Things I've built, roughly in order of how much caffeine they required.
           </p>
         </div>
 
