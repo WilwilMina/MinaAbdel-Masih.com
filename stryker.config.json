@@ -1,14 +1,13 @@
 {
   "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
-  "_comment": "Mutation testing — `npm run test:mutation`. Opt-in only, never part of `npm test`: it re-runs the tests once per code change it tries, so it is slow by nature. Limited to the files with real logic and to two workers so it does not take over the machine.",
+  "_comment": "Mutation testing — `npm run test:mutation`. Opt-in only, never part of `npm test`: it re-runs the tests once per code change it tries, so it is slow by nature (about 10 minutes here). Limited to two workers so it does not take over the machine. Data files are left out on purpose: almost everything in them is copy, and a changed word in a description can only be 'caught' by a test that pins the wording. The same is true of the long system prompt in api/chat.js, so expect its string mutants to survive; read the non-string survivors.",
   "testRunner": "vitest",
   "vitest": {
     "configFile": "vitest.config.js"
   },
   "mutate": [
     "api/chat.js",
-    "src/lib/**/*.js",
-    "src/data/projects.js"
+    "src/lib/**/*.js"
   ],
   "concurrency": 2,
   "reporters": ["clear-text", "progress"],

@@ -6,7 +6,7 @@
    test in this file, so each request gets its own client IP unless a test is
    deliberately reusing one. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import handler from '../../api/chat.js'
+import handler, { buildSystemPrompt } from '../../api/chat.js'
 
 const UNAVAILABLE = 'The assistant is unavailable right now.'
 const HOST = 'portfolio.test'
@@ -16,9 +16,9 @@ const freshIp = () => `192.0.2.${++ipCounter}`
 
 /* A Node-style request. Header names are lower-case, as Node delivers them.
    `body` is what Vercel hands over: an already-parsed object, or a raw string. */
-function makeReq({ headers = {}, body = { message: 'Hello?' } } = {}) {
+function makeReq({ method = 'POST', headers = {}, body = { message: 'Hello?' } } = {}) {
   return {
-    method: 'POST',
+    method,
     headers: {
       host: HOST,
       'content-type': 'application/json',
@@ -240,5 +240,129 @@ describe('chat handler — the Gemini call', () => {
       '\n\nCurrent question: Now?'
     const sent = JSON.parse(fetchMock.mock.calls[0][1].body)
     expect(sent.contents).toEqual([{ role: 'user', parts: [{ text: expected }] }])
+  })
+
+  it("returns 200 with the model's text parts joined and trimmed as { reply }", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({ candidates: [{ content: { parts: [{ text: '  Hello, ' }, { text: 'world.  ' }] } }] }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      )
+    )
+
+    const res = await call()
+
+    expect(res.statusCode).toBe(200)
+    expect(res.payload).toEqual({ reply: 'Hello, world.' })
+  })
+
+  it('sends the key only in x-goog-api-key, with the system prompt and the 300-token output cap', async () => {
+    await call()
+
+    const [url, init] = fetchMock.mock.calls[0]
+    const body = JSON.parse(init.body)
+    expect(new Headers(init.headers).get('x-goog-api-key')).toBe('test-key')
+    expect(String(url)).not.toContain('test-key')
+    expect(body.systemInstruction).toEqual({ parts: [{ text: buildSystemPrompt() }] })
+    expect(body.generationConfig?.maxOutputTokens).toBe(300)
+  })
+
+  it("answers an upstream error with the fixed 502 and never passes on the upstream body", async () => {
+    // Shaped like a real reply on purpose: if the handler ever stopped
+    // checking upstream.ok it would parse this, return the marker as a reply
+    // with 200, and fail both assertions below.
+    const marker = 'UPSTREAM-DETAIL-7f3a'
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: marker }] } }] }), {
+        status: 500,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    )
+
+    const res = await call()
+
+    expect(res.statusCode).toBe(502)
+    expect(res.payload).toEqual({ error: UNAVAILABLE })
+    expect(JSON.stringify(res.payload)).not.toContain(marker)
+  })
+
+  it('answers an OK upstream response that carries no text with the fixed 502', async () => {
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ candidates: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    )
+
+    const res = await call()
+
+    expect(res.statusCode).toBe(502)
+    expect(res.payload).toEqual({ error: UNAVAILABLE })
+  })
+})
+
+describe('chat handler — input, method and configuration', () => {
+  it('rejects an empty, blank or 501-character message with 400 and accepts exactly 500', async () => {
+    const results = []
+    for (const message of ['', '   ', 'x'.repeat(501), 'x'.repeat(500)]) {
+      const res = await call({ body: { message } })
+      results.push({ length: message.length, status: res.statusCode, error: res.payload.error })
+    }
+
+    expect(results).toEqual([
+      { length: 0, status: 400, error: 'Message is required.' },
+      { length: 3, status: 400, error: 'Message is required.' },
+      { length: 501, status: 400, error: 'Keep it under 500 characters.' },
+      { length: 500, status: 200, error: undefined },
+    ])
+    // Only the accepted 500-character message reached Gemini.
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('answers a GET with 405, and a POST with no API key with 500 without calling Gemini', async () => {
+    const get = await call({ method: 'GET' })
+    vi.stubEnv('GEMINI_API_KEY', undefined)
+    const noKey = await call()
+
+    expect(get.statusCode).toBe(405)
+    expect(get.payload).toEqual({ error: 'Method not allowed' })
+    expect(noKey.statusCode).toBe(500)
+    expect(noKey.payload).toEqual({ error: 'Assistant is not configured.' })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('chat handler — rate limit reset', () => {
+  // The sweep could forget a caller on its own, which would hide a missing
+  // window filter. So the timeline puts a sweep (at t0 + 60 s) AFTER the
+  // caller's hits but before they age out, and the return (t0 + 71 s) less
+  // than a window after that sweep: only the per-caller window filter can
+  // let the caller back in.
+  it('serves a limited caller again once their hits have aged out of the window', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      // Later than any sweep another test in this file can have caused.
+      const t0 = Date.now() + 2 * 3_600_000
+      const caller = { 'x-forwarded-for': '203.0.113.200' }
+
+      vi.setSystemTime(t0)
+      await call() // another caller: triggers a sweep, lastSweep = t0
+
+      vi.setSystemTime(t0 + 10_000)
+      for (let i = 0; i < 8; i++) await call({ headers: caller })
+      const limited = await call({ headers: caller })
+
+      vi.setSystemTime(t0 + 60_000)
+      await call() // another caller: sweep runs, caller's hits are 50 s old, kept
+
+      vi.setSystemTime(t0 + 71_000)
+      const again = await call({ headers: caller })
+
+      expect(limited.statusCode).toBe(429)
+      expect(limited.payload).toEqual({ error: 'Too many messages — give it a minute.' })
+      expect(again.statusCode).toBe(200)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
