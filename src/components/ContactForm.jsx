@@ -2,36 +2,54 @@
   ContactForm — "Get In Touch" section.
   Starts as a centered intro (eyebrow + heading + "Contact Me" button).
   Clicking the button reveals the contact content inline: message form
-  (left) + email/phone/socials/resume (right). The form POSTs to a Google
-  Apps Script endpoint which appends the submission to a Google Sheet.
-  Note: scriptURL is a public form-submission endpoint, not a secret key.
+  (left) + email/phone/socials/resume (right). The form sends through
+  sendContactMessage (src/lib/contact.js), which reports real success only.
+  No props. Owns the reveal toggle, the sending/disabled state, the status
+  live region and the hidden "Website" honeypot that silently drops bots.
 */
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { bio } from '../data/bio.js'
+import { sendContactMessage } from '../lib/contact.js'
 import './ContactForm.css'
 
-const scriptURL =
-  'https://script.google.com/macros/s/AKfycbwek2sckAfbY1mPk9X_K2Upc53cqIP84kW11nxAwUiqjQXoxwU2dDmU4ru1HiPDpDdL/exec'
+const SUCCESS_MS = 6000
 
 function ContactForm() {
   const [revealed, setRevealed] = useState(false)
   const [status, setStatus] = useState('')
+  const [sending, setSending] = useState(false)
+  const clearTimer = useRef(null)
+
+  useEffect(() => () => clearTimeout(clearTimer.current), [])
+
+  const succeed = (form) => {
+    setStatus('Message sent successfully ✅')
+    form.reset()
+    clearTimer.current = setTimeout(() => setStatus(''), SUCCESS_MS)
+  }
 
   const handleSubmit = (e) => {
     e.preventDefault()
+    if (sending) return
     const form = e.target
-    setStatus('Sending... ⏳')
+    clearTimeout(clearTimer.current)
 
-    fetch(scriptURL, { method: 'POST', body: new FormData(form) })
-      .then(() => {
-        setStatus('Message sent successfully ✅')
-        form.reset()
-        setTimeout(() => setStatus(''), 2500)
-      })
+    // Honeypot: only bots fill the hidden Website field. Send nothing, but
+    // answer exactly like a real success so they get no signal.
+    if (form.elements.Website.value) return succeed(form)
+
+    const formData = new FormData(form)
+    formData.delete('Website')
+    setStatus('Sending... ⏳')
+    setSending(true)
+
+    sendContactMessage(formData)
+      .then(() => succeed(form))
       .catch((error) => {
         console.error('Contact form error:', error.message)
         setStatus('Something went wrong — please email me directly.')
       })
+      .finally(() => setSending(false))
   }
 
   return (
@@ -45,6 +63,7 @@ function ContactForm() {
             className="btn btn-primary contact-reveal-btn"
             onClick={() => setRevealed((v) => !v)}
             aria-expanded={revealed}
+            aria-controls="contact-panel"
           >
             {revealed ? (
               <><i className="fa-solid fa-chevron-up"></i> Collapse</>
@@ -56,7 +75,7 @@ function ContactForm() {
 
         {/* Revealed content */}
         {revealed && (
-          <div className="contact-reveal">
+          <div className="contact-reveal" id="contact-panel">
             {/* Left: details + socials + resume */}
             <div className="contact-left">
               <div className="contact-details">
@@ -66,8 +85,8 @@ function ContactForm() {
                 </p>
                 <p>
                   <i className="fa-solid fa-square-phone"></i>
-                  {/* tel: links want digits only; the visible text keeps the dashes. */}
-                  <a href={`tel:${bio.phone.replace(/\D/g, '')}`}>{bio.phone}</a>
+                  {/* US number: tel: gets +1 and the ten digits; the text keeps the dashes. */}
+                  <a href={`tel:+1${bio.phone.replace(/\D/g, '')}`}>{bio.phone}</a>
                 </p>
               </div>
 
@@ -98,12 +117,30 @@ function ContactForm() {
             {/* Right: message form */}
             <div className="contact-right">
               <form className="contact-form" name="submit-to-google-sheet" onSubmit={handleSubmit}>
-                <input type="text" name="Name" placeholder="Your Name" required />
-                <input type="email" name="Email" placeholder="Your Email" required />
-                <textarea name="Message" rows="6" placeholder="Your Message"></textarea>
-                <button type="submit" className="btn btn-primary">Send Message ✉️</button>
+                <div className="contact-field">
+                  <label className="contact-label" htmlFor="contact-name">Name</label>
+                  <input id="contact-name" type="text" name="Name" placeholder="Your Name"
+                    autoComplete="name" maxLength={100} required />
+                </div>
+                <div className="contact-field">
+                  <label className="contact-label" htmlFor="contact-email">Email</label>
+                  <input id="contact-email" type="email" name="Email" placeholder="Your Email"
+                    autoComplete="email" maxLength={254} required />
+                </div>
+                <div className="contact-field">
+                  <label className="contact-label" htmlFor="contact-message">Message</label>
+                  <textarea id="contact-message" name="Message" rows="6" placeholder="Your Message"
+                    maxLength={5000} required></textarea>
+                </div>
+                {/* Honeypot: off-screen, out of the tab order and the a11y tree. */}
+                <div className="contact-trap" aria-hidden="true">
+                  <input type="text" name="Website" tabIndex={-1} autoComplete="off" />
+                </div>
+                <button type="submit" className="btn btn-primary" disabled={sending}>
+                  Send Message ✉️
+                </button>
               </form>
-              <span className="contact-status">{status}</span>
+              <span className="contact-status" role="status">{status}</span>
             </div>
           </div>
         )}
