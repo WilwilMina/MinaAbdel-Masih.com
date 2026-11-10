@@ -2,7 +2,9 @@
   Nav — sticky navigation bar.
   - Starts transparent; gains a frosted-glass background once the user scrolls past 40px.
   - Desktop: inline nav links with a teal underline-on-hover.
-  - Mobile (< 900px): hamburger button toggles a dropdown menu.
+  - Mobile (< 900px): hamburger button toggles a dropdown menu (#nav-menu,
+    named by the button's aria-controls).
+  - Scroll-spy marks the in-view section's links with aria-current="location".
   No props. Self-contained scroll + menu state via hooks.
 */
 import { useEffect, useState } from 'react'
@@ -51,6 +53,8 @@ function Nav() {
   }, [])
 
   const closeMenu = () => setMenuOpen(false)
+  // The in-view section's links (desktop + mobile) get .active and aria-current.
+  const isActive = (link) => activeId === link.href.slice(1)
 
   return (
     <nav id="main-nav" className={scrolled ? 'scrolled' : ''}>
@@ -65,7 +69,8 @@ function Nav() {
             <li key={link.href}>
               <a
                 href={link.href}
-                className={activeId === link.href.slice(1) ? 'active' : ''}
+                className={isActive(link) ? 'active' : ''}
+                aria-current={isActive(link) ? 'location' : undefined}
               >
                 {link.label}
               </a>
@@ -78,6 +83,7 @@ function Nav() {
           className={`nav-toggle ${menuOpen ? 'open' : ''}`}
           aria-label="Toggle navigation menu"
           aria-expanded={menuOpen}
+          aria-controls="nav-menu"
           onClick={() => setMenuOpen((open) => !open)}
         >
           <span></span>
@@ -87,13 +93,14 @@ function Nav() {
       </div>
 
       {/* Mobile dropdown — toggled by the hamburger */}
-      <div className={`nav-menu ${menuOpen ? 'open' : ''}`} aria-hidden={!menuOpen}>
+      <div id="nav-menu" className={`nav-menu ${menuOpen ? 'open' : ''}`} aria-hidden={!menuOpen}>
         <ul>
           {LINKS.map((link) => (
             <li key={link.href}>
               <a
                 href={link.href}
-                className={activeId === link.href.slice(1) ? 'active' : ''}
+                className={isActive(link) ? 'active' : ''}
+                aria-current={isActive(link) ? 'location' : undefined}
                 onClick={closeMenu}
               >
                 {link.label}

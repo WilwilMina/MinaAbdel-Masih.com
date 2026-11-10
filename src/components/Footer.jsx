@@ -3,16 +3,19 @@
     Top tier — brand (logo + name + tagline) on the left; nav links, email,
                and social icons on the right.
     Divider, then a bottom bar — auto-updating copyright + "Built with" note.
-  Includes a back-to-top button that smooth-scrolls to the top of the page.
+  Includes a back-to-top button that smooth-scrolls to the top of the page,
+  or jumps straight there when the visitor prefers reduced motion.
 */
 import { bio } from '../data/bio.js'
+import usePrefersReducedMotion from '../lib/usePrefersReducedMotion.js'
 import './Footer.css'
 
 function Footer() {
   const year = new Date().getFullYear()
+  const reducedMotion = usePrefersReducedMotion()
 
   const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' })
   }
 
   return (

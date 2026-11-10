@@ -27,3 +27,10 @@
   0%, 100% { border-color: var(--accent); }
   50%      { border-color: transparent; }
 }
+
+/* Reduced motion: a steady cursor, no blink. */
+@media (prefers-reduced-motion: reduce) {
+  .typing {
+    animation: none;
+  }
+}

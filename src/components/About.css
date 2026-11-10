@@ -118,7 +118,6 @@
 .about-stat-detail {
   font-size: 0.68rem;
   color: var(--muted);
-  opacity: 0.75;
   margin-top: 0.15rem;
 }
 
@@ -360,7 +359,8 @@
 
 /* ─── Entrance motion ───────────────────────────────────────────
    Matches the heroFadeUp / contactFadeUp convention used elsewhere.
-   Suppressed entirely under reduced-motion, as the rest of the site does. */
+   Suppressed entirely under reduced motion; the site-wide reduced-motion
+   block in App.css makes every other animation and transition instant. */
 @media (prefers-reduced-motion: no-preference) {
   .about-text > *,
   .about-photo {

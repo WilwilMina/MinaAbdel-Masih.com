@@ -173,6 +173,24 @@ button {
   font-size: 0.75rem;
   font-weight: 600;
   background: rgba(124, 111, 247, 0.15);
-  color: var(--accent-2);
+  color: #b7aef8;
   border: 1px solid rgba(124, 111, 247, 0.25);
+}
+
+/* ─── Reduced motion (site-wide) ─────────────────────────────────
+   Visitors who ask their OS for reduced motion get instant jumps instead of
+   smooth scrolling, and every CSS animation and transition finishes
+   immediately. This covers components without their own rule (the chat
+   widget, the contact form). The starfield, typing text and back-to-top
+   button handle it in JS via usePrefersReducedMotion. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

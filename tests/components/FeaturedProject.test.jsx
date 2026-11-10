@@ -1,9 +1,12 @@
 /* The featured (Tier 1) row offers the same three outcomes as a card. The
    private case matters most: without it, promoting a course project to a
-   featured slot would show a dead "coming soon" GitHub button. */
+   featured slot would show a dead "coming soon" GitHub button.
+   R13: FeaturedProject lives in its own file as the default export. */
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { FeaturedProject } from '../../src/components/ProjectsSection.jsx'
+import FeaturedProject from '../../src/components/FeaturedProject.jsx'
+import ProjectsSection from '../../src/components/ProjectsSection.jsx'
+import { tier1 } from '../../src/data/projects.js'
 
 const base = {
   id: 'demo',
@@ -38,5 +41,18 @@ describe('FeaturedProject', () => {
 
     expect(screen.getByLabelText('Repository coming soon')).toBeTruthy()
     expect(screen.queryAllByRole('link')).toEqual([])
+  })
+})
+
+// R13: the move only works if ProjectsSection still renders every Tier 1
+// project as a featured row. A dropped map or wrong prop builds fine.
+describe('ProjectsSection', () => {
+  it('R13: renders every Tier 1 project as a featured row', () => {
+    render(<ProjectsSection />)
+
+    for (const project of tier1) {
+      const title = screen.getByRole('heading', { level: 3, name: project.title })
+      expect(title.closest('article').classList.contains('project')).toBe(true)
+    }
   })
 })

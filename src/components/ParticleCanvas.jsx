@@ -1,14 +1,17 @@
 /*
   ParticleCanvas — calm white STARFIELD used as a fixed, full-page background
-  behind every section (rendered once at the App level).
+  behind every section (rendered once at the App level). No props.
   - Scattered white stars of varying size + brightness that gently twinkle
     and drift slowly downward, wrapping around. No connecting lines.
   - Fills the viewport via position:fixed (#bg-canvas in App.css).
   - pointer-events:none, so it never blocks clicks.
-  - Respects prefers-reduced-motion: renders a still starfield (no animation).
+  - Respects prefers-reduced-motion, live: renders a still starfield while it
+    is on, and stops / restarts the animation if the visitor changes the
+    setting with the page open (the same stars, frozen or moving).
   - Cleans up its rAF loop + listeners on unmount.
 */
 import { useEffect, useRef } from 'react'
+import usePrefersReducedMotion from '../lib/usePrefersReducedMotion.js'
 
 // One star per this many CSS pixels of area (lower = denser). Capped by MAX_STARS.
 const AREA_PER_STAR = 7000
@@ -16,16 +19,19 @@ const MAX_STARS = 280
 
 function ParticleCanvas() {
   const canvasRef = useRef(null)
+  // { start, stop } for the live field, set by the setup effect below.
+  const fieldRef = useRef(null)
+  const reducedMotion = usePrefersReducedMotion()
 
+  // Setup: size the canvas, build the stars, handle resizes. Runs once.
   useEffect(() => {
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const canvas = canvasRef.current
     if (!canvas) return
 
     const ctx = canvas.getContext('2d')
     const dpr = Math.max(1, window.devicePixelRatio || 1)
     let w, h
-    let rafId
+    let rafId = null // null while the field is still
     let stars = []
 
     const rand = (min, max) => Math.random() * (max - min) + min
@@ -99,25 +105,44 @@ function ParticleCanvas() {
       }
     }
 
+    // Animate (no-op if already animating).
+    function start() {
+      if (rafId === null) rafId = requestAnimationFrame(draw)
+    }
+
+    // Cancel any pending frame and leave a still field drawn, not a blank canvas.
+    function stop() {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId)
+        rafId = null
+      }
+      drawStill()
+    }
+
     const onResize = () => {
       resize()
-      if (prefersReduced) drawStill()
+      if (rafId === null) drawStill()
     }
 
     window.addEventListener('resize', onResize)
     resize()
-
-    if (prefersReduced) {
-      drawStill() // static starfield, no motion
-    } else {
-      rafId = requestAnimationFrame(draw)
-    }
+    fieldRef.current = { start, stop }
 
     return () => {
-      cancelAnimationFrame(rafId)
+      if (rafId !== null) cancelAnimationFrame(rafId)
+      rafId = null
       window.removeEventListener('resize', onResize)
+      fieldRef.current = null
     }
   }, [])
+
+  // Motion: follow the reduced-motion setting, on mount and whenever it changes.
+  useEffect(() => {
+    const field = fieldRef.current
+    if (!field) return
+    if (reducedMotion) field.stop()
+    else field.start()
+  }, [reducedMotion])
 
   return <canvas id="bg-canvas" ref={canvasRef} aria-hidden="true"></canvas>
 }
