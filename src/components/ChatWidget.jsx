@@ -1,13 +1,17 @@
 /*
-  ChatWidget — floating assistant styled like a live-support chat.
+  ChatWidget — floating assistant styled like a live-support chat. No props.
 
   Two modes:
     FAQ (default)  — the original canned question buttons. Instant, free, and
                      what most visitors will use. The questions and answers
                      live in data/faq.js.
     Ask            — opened via "Ask other questions". Reveals a text input
-                     whose messages go to POST /api/chat (Gemini, grounded in
-                     src/data). Falls back to the canned answers if that fails.
+                     whose messages go through lib/assistant.js to Gemini
+                     (grounded in src/data). Falls back to the canned answers
+                     if that fails.
+
+  Accessibility: the messages are a polite live log, focus moves into the
+  dialog on open and back to the launcher on close, and Escape closes it.
 
   The canned path never touches the network, so the widget still works with no
   API key, no quota, and no connection.
@@ -15,21 +19,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { bio } from '../data/bio.js'
 import { questions, answers } from '../data/faq.js'
+import { MAX_MESSAGE_CHARS } from '../data/chatLimits.js'
+import { askAssistant } from '../lib/assistant.js'
 import './ChatWidget.css'
 
 const INTRO = "Hi! I'm Mina's assistant. Ask me a question below 👇"
-const ASK_INTRO = "Go ahead — ask me anything about Mina's work, skills, or background."
-const MAX_CHARS = 500
+const ASK_INTRO =
+  "Go ahead — ask me anything about Mina's work, skills, or background. Replies here are AI-generated and your question is sent to Google's Gemini, so check anything important with Mina."
 
-/* The model is told to answer in prose, but strip markdown anyway so a slip
-   never renders as literal asterisks in a bubble. */
-function toPlainText(text) {
-  return text
-    .replace(/\*\*(.+?)\*\*/g, '$1')
-    .replace(/`([^`]+)`/g, '$1')
-    .replace(/(^|\n)\s*[*-]\s+/g, '$1• ')
-    .trim()
-}
+const BotAvatar = () => (
+  <span className="msg-avatar"><i className="fa-solid fa-wand-magic-sparkles"></i></span>
+)
 
 function ChatWidget() {
   const [open, setOpen] = useState(false)
@@ -40,11 +40,21 @@ function ChatWidget() {
   const bodyRef = useRef(null)
   const inputRef = useRef(null)
   const timerRef = useRef(null)
+  const fabRef = useRef(null)
+  const dialogRef = useRef(null)
+  const wasOpen = useRef(false)
 
   // Auto-scroll to the newest message whenever content changes.
   useEffect(() => {
     if (bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight
   }, [messages, typing, open, askMode])
+
+  // Focus into the dialog on open; back to the launcher on close (not on mount).
+  useEffect(() => {
+    if (open) dialogRef.current?.focus()
+    else if (wasOpen.current) fabRef.current?.focus()
+    wasOpen.current = open
+  }, [open])
 
   useEffect(() => {
     if (askMode) inputRef.current?.focus()
@@ -52,21 +62,26 @@ function ChatWidget() {
 
   useEffect(() => () => clearTimeout(timerRef.current), [])
 
-  const addBot = (text) => setMessages((prev) => [...prev, { who: 'bot', text }])
+  const addMessage = (who, text) => setMessages((prev) => [...prev, { who, text }])
 
   const handleQuestion = (q) => {
     if (typing) return
-    setMessages((prev) => [...prev, { who: 'user', text: q.text }])
+    addMessage('user', q.text)
     setTyping(true)
     timerRef.current = setTimeout(() => {
-      addBot(answers[q.key])
+      addMessage('bot', answers[q.key])
       setTyping(false)
     }, 1000)
   }
 
+  /* While the bot is typing the option buttons are aria-disabled, not
+     disabled: a browser moves focus to <body> when the focused button becomes
+     disabled, which would lose a keyboard user's place. So the handlers
+     ignore clicks themselves. */
   const openAskMode = () => {
+    if (typing) return
     setAskMode(true)
-    addBot(ASK_INTRO)
+    addMessage('bot', ASK_INTRO)
   }
 
   const handleSend = async (e) => {
@@ -74,46 +89,55 @@ function ChatWidget() {
     const text = draft.trim()
     if (!text || typing) return
 
-    const priorTurns = messages.slice(-6)
-    setMessages((prev) => [...prev, { who: 'user', text }])
+    // Everything the visitor sent before, typed or chosen; never bot text.
+    const earlier = messages.filter((m) => m.who === 'user').map((m) => m.text)
+    addMessage('user', text)
     setDraft('')
     setTyping(true)
 
     try {
-      const res = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text, history: priorTurns }),
-      })
-      const data = await res.json()
-      if (!res.ok || !data.reply) throw new Error(data.error || 'Request failed')
-      addBot(toPlainText(data.reply))
+      addMessage('bot', await askAssistant(text, earlier))
     } catch (err) {
-      addBot(
-        `${err.message || 'Something went wrong.'} You can still use the questions below, or email Mina at ${bio.email}.`
+      addMessage(
+        'bot',
+        `${err.message} You can still use the questions below, or email Mina at ${bio.email}.`
       )
       setAskMode(false)
+      // The input is about to go away; keep focus inside the chat.
+      dialogRef.current?.focus()
     } finally {
       setTyping(false)
     }
   }
 
+  const handleKeyDown = (e) => {
+    if (e.key === 'Escape') setOpen(false)
+  }
+
   return (
     <>
       {!open && (
-        <button className="chat-fab" onClick={() => setOpen(true)} aria-label="Open chat">
+        <button className="chat-fab" ref={fabRef} onClick={() => setOpen(true)} aria-label="Open chat">
           <i className="fa-solid fa-comment-dots"></i>
         </button>
       )}
 
       {open && (
-        <div className="chat-window" role="dialog" aria-modal="false" aria-label="Mina's assistant">
+        <div
+          className="chat-window"
+          role="dialog"
+          aria-modal="false"
+          aria-label="Mina's assistant"
+          tabIndex={-1}
+          ref={dialogRef}
+          onKeyDown={handleKeyDown}
+        >
           <div className="chat-header">
             <div className="chat-header-left">
               <span className="chat-avatar"><i className="fa-solid fa-wand-magic-sparkles"></i></span>
               <div>
                 <div className="chat-title">Mina's Assistant</div>
-                <div className="chat-online"><span className="dot"></span> online</div>
+                <div className="chat-online"><span className="dot"></span> AI assistant</div>
               </div>
             </div>
             <button className="chat-close" onClick={() => setOpen(false)} aria-label="Minimize chat">
@@ -122,32 +146,42 @@ function ChatWidget() {
           </div>
 
           <div className="chat-body" ref={bodyRef}>
-            {messages.map((msg, i) => (
-              <div className={`chat-message ${msg.who}`} key={i}>
-                {msg.who === 'bot' && (
-                  <span className="msg-avatar"><i className="fa-solid fa-wand-magic-sparkles"></i></span>
-                )}
-                <div className="msg-bubble">{msg.text}</div>
-              </div>
-            ))}
-
-            {typing && (
-              <div className="chat-message bot">
-                <span className="msg-avatar"><i className="fa-solid fa-wand-magic-sparkles"></i></span>
-                <div className="msg-bubble typing-dots">
-                  <span></span><span></span><span></span>
+            <div className="chat-log" role="log" aria-live="polite">
+              {messages.map((msg, i) => (
+                <div className={`chat-message ${msg.who}`} key={i}>
+                  {msg.who === 'bot' && <BotAvatar />}
+                  <div className="msg-bubble">{msg.text}</div>
                 </div>
-              </div>
-            )}
+              ))}
 
-            {!typing && !askMode && (
+              {typing && (
+                <div className="chat-message bot">
+                  <BotAvatar />
+                  <div className="msg-bubble typing-dots" aria-hidden="true">
+                    <span></span><span></span><span></span>
+                  </div>
+                  <span className="chat-sr-only">Assistant is typing</span>
+                </div>
+              )}
+            </div>
+
+            {!askMode && (
               <div className="chat-options">
                 {questions.map((q) => (
-                  <button className="chat-option" key={q.key} onClick={() => handleQuestion(q)}>
+                  <button
+                    className="chat-option"
+                    key={q.key}
+                    onClick={() => handleQuestion(q)}
+                    aria-disabled={typing || undefined}
+                  >
                     <i className={`fa-solid ${q.icon}`}></i> {q.text}
                   </button>
                 ))}
-                <button className="chat-option chat-option-ask" onClick={openAskMode}>
+                <button
+                  className="chat-option chat-option-ask"
+                  onClick={openAskMode}
+                  aria-disabled={typing || undefined}
+                >
                   <i className="fa-solid fa-pen-to-square"></i> Ask other questions
                 </button>
               </div>
@@ -170,10 +204,11 @@ function ChatWidget() {
                 className="chat-input"
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
-                maxLength={MAX_CHARS}
+                maxLength={MAX_MESSAGE_CHARS}
                 placeholder="Ask about Mina…"
                 aria-label="Ask a question about Mina"
-                disabled={typing}
+                // Read-only, not disabled, while waiting: disabling would drop focus.
+                readOnly={typing}
               />
               <button
                 type="submit"

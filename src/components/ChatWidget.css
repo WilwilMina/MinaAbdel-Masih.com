@@ -48,6 +48,12 @@
   animation: chatIn 0.25s ease both;
 }
 
+/* The window takes focus on open (tabindex="-1") so its label is read out;
+   it is a container, not a control, so it draws no ring of its own. */
+.chat-window:focus {
+  outline: none;
+}
+
 @keyframes chatIn {
   from { opacity: 0; transform: translateY(16px) scale(0.98); }
   to   { opacity: 1; transform: translateY(0) scale(1); }
@@ -151,6 +157,26 @@
 }
 
 /* ─── Messages ──────────────────────────────────────────────── */
+/* The live log wraps the bubbles only; it keeps the body's spacing. */
+.chat-log {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+/* Screen-reader-only text (the "Assistant is typing" announcement). */
+.chat-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .chat-message {
   display: flex;
   align-items: flex-end;
@@ -267,6 +293,15 @@
   border-style: solid;
 }
 
+/* While the bot is typing the buttons stay put and stay focusable (so a
+   keyboard user's place is not lost) but ignore presses. aria-disabled, not
+   :disabled — a browser blurs a button the moment it becomes disabled. */
+.chat-option[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
 /* ─── Free-text composer (Ask mode) ─────────────────────────── */
 .chat-input-row {
   display: flex;
@@ -282,7 +317,8 @@
   min-width: 0;
   padding: 0.7rem 0.9rem;
   border-radius: 10px;
-  border: 1px solid var(--border);
+  /* #6f6c8a keeps the field's edge at 3:1 or better against the panel. */
+  border: 1px solid #6f6c8a;
   background: var(--bg);
   color: var(--text);
   font-family: inherit;
@@ -291,7 +327,8 @@
 }
 
 .chat-input:focus {
-  outline: none;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
   border-color: var(--accent);
 }
 
