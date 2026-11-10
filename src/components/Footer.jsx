@@ -5,6 +5,7 @@
     Divider, then a bottom bar — auto-updating copyright + "Built with" note.
   Includes a back-to-top button that smooth-scrolls to the top of the page.
 */
+import { bio } from '../data/bio.js'
 import './Footer.css'
 
 function Footer() {
@@ -31,8 +32,8 @@ function Footer() {
             </div>
           </div>
 
-          <a className="footer-email" href="mailto:minarouma@gmail.com">
-            <i className="fa-solid fa-envelope"></i> minarouma@gmail.com
+          <a className="footer-email" href={`mailto:${bio.email}`}>
+            <i className="fa-solid fa-envelope"></i> {bio.email}
           </a>
         </div>
 

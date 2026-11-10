@@ -7,6 +7,7 @@
   Note: scriptURL is a public form-submission endpoint, not a secret key.
 */
 import { useState } from 'react'
+import { bio } from '../data/bio.js'
 import './ContactForm.css'
 
 const scriptURL =
@@ -61,17 +62,18 @@ function ContactForm() {
               <div className="contact-details">
                 <p>
                   <i className="fa-solid fa-paper-plane"></i>
-                  <a href="mailto:minarouma@gmail.com">minarouma@gmail.com</a>
+                  <a href={`mailto:${bio.email}`}>{bio.email}</a>
                 </p>
                 <p>
                   <i className="fa-solid fa-square-phone"></i>
-                  <a href="tel:9842989201">984-298-9201</a>
+                  {/* tel: links want digits only; the visible text keeps the dashes. */}
+                  <a href={`tel:${bio.phone.replace(/\D/g, '')}`}>{bio.phone}</a>
                 </p>
               </div>
 
               <div className="social-icons contact-socials">
                 <a
-                  href="https://www.linkedin.com/in/mina-abdel-masih-93a443217"
+                  href={bio.linkedin}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="LinkedIn"
@@ -79,7 +81,7 @@ function ContactForm() {
                   <i className="fa-brands fa-linkedin"></i>
                 </a>
                 <a
-                  href="https://github.com/WilwilMina"
+                  href={bio.github}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="GitHub"
@@ -88,7 +90,7 @@ function ContactForm() {
                 </a>
               </div>
 
-              <a href="/images/Minas_Resume.pdf" download className="btn btn-outline contact-resume">
+              <a href={bio.resume} download className="btn btn-outline contact-resume">
                 <i className="fa-solid fa-file-arrow-down"></i> Download Resume
               </a>
             </div>

@@ -5,7 +5,8 @@
 
    Every fact here is already public elsewhere on the site or on the resume:
    the honours come from the old META array, and the two roles come from
-   bio.js `notes`. Nothing is invented — see the content rules in CLAUDE.md. */
+   bio.js `experience`. Nothing is invented — see the content rules in
+   CLAUDE.md. */
 
 export const lead =
   "I'm a Computer Science student at NC State focused on AI, full-stack development, and backend systems. I enjoy building practical software that solves real problems and turns ideas into useful products."

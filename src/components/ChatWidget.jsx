@@ -3,7 +3,8 @@
 
   Two modes:
     FAQ (default)  — the original canned question buttons. Instant, free, and
-                     what most visitors will use. Answers live in RESPONSES.
+                     what most visitors will use. The questions and answers
+                     live in data/faq.js.
     Ask            — opened via "Ask other questions". Reveals a text input
                      whose messages go to POST /api/chat (Gemini, grounded in
                      src/data). Falls back to the canned answers if that fails.
@@ -12,21 +13,9 @@
   API key, no quota, and no connection.
 */
 import { useEffect, useRef, useState } from 'react'
+import { bio } from '../data/bio.js'
+import { questions, answers } from '../data/faq.js'
 import './ChatWidget.css'
-
-const RESPONSES = {
-  who: "Mina is a Computer Science student at NC State (AI Concentration, Math Minor) with a 4.0/4.0 GPA, ranked #1 in his Computer Science class. He builds full-stack systems and AI applications — from Java compliance engines to Spring Boot + React apps to agentic AI backends.",
-  projects: "A few highlights: an Access Control Compliance Engine in Java that parses 262,000+ records; a full-stack Student Productivity Tool with a Spring Boot backend and React frontend; and Rooted, an agentic AI journaling app where Mina was the AI/ML lead at the IBM × NCCU Hackathon.",
-  opportunities: "Mina is seeking Summer 2027 internships in Software Engineering and Data Science — especially roles involving full-stack development, AI, and building products that solve real problems.",
-  website: "Yes! Mina built this site with React and Vite, designing the layout and animations himself. He used AI tools to move faster and polish the details — he sees AI as a way to push good projects further.",
-}
-
-const QUESTIONS = [
-  { key: 'who',           text: 'Who is Mina?',              icon: 'fa-user'            },
-  { key: 'projects',      text: 'What has Mina built?',      icon: 'fa-diagram-project' },
-  { key: 'opportunities', text: 'What is Mina looking for?', icon: 'fa-briefcase'       },
-  { key: 'website',       text: 'Did Mina build this site?', icon: 'fa-robot'           },
-]
 
 const INTRO = "Hi! I'm Mina's assistant. Ask me a question below 👇"
 const ASK_INTRO = "Go ahead — ask me anything about Mina's work, skills, or background."
@@ -70,7 +59,7 @@ function ChatWidget() {
     setMessages((prev) => [...prev, { who: 'user', text: q.text }])
     setTyping(true)
     timerRef.current = setTimeout(() => {
-      addBot(RESPONSES[q.key])
+      addBot(answers[q.key])
       setTyping(false)
     }, 1000)
   }
@@ -101,7 +90,7 @@ function ChatWidget() {
       addBot(toPlainText(data.reply))
     } catch (err) {
       addBot(
-        `${err.message || 'Something went wrong.'} You can still use the questions below, or email Mina at minarouma@gmail.com.`
+        `${err.message || 'Something went wrong.'} You can still use the questions below, or email Mina at ${bio.email}.`
       )
       setAskMode(false)
     } finally {
@@ -153,7 +142,7 @@ function ChatWidget() {
 
             {!typing && !askMode && (
               <div className="chat-options">
-                {QUESTIONS.map((q) => (
+                {questions.map((q) => (
                   <button className="chat-option" key={q.key} onClick={() => handleQuestion(q)}>
                     <i className={`fa-solid ${q.icon}`}></i> {q.text}
                   </button>

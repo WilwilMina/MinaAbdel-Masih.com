@@ -5,6 +5,7 @@
   Content fades up on mount via the .hero-content entrance animation in Hero.css.
 */
 import TypingText from './TypingText.jsx'
+import { bio } from '../data/bio.js'
 import './Hero.css'
 
 const CHIPS = [
@@ -38,14 +39,14 @@ function Hero() {
 
         <div className="hero-ctas">
           <a href="#projects" className="btn btn-primary">View My Work</a>
-          <a href="/images/Minas_Resume.pdf" target="_blank" rel="noopener noreferrer" className="btn btn-outline">
+          <a href={bio.resume} target="_blank" rel="noopener noreferrer" className="btn btn-outline">
             <i className="fa-solid fa-file-arrow-down"></i> Resume
           </a>
         </div>
 
         <div className="hero-socials">
           <a
-            href="https://www.linkedin.com/in/mina-abdel-masih-93a443217"
+            href={bio.linkedin}
             aria-label="LinkedIn"
             target="_blank"
             rel="noopener noreferrer"
@@ -53,7 +54,7 @@ function Hero() {
             <i className="fa-brands fa-linkedin"></i>
           </a>
           <a
-            href="https://github.com/WilwilMina"
+            href={bio.github}
             aria-label="GitHub"
             target="_blank"
             rel="noopener noreferrer"

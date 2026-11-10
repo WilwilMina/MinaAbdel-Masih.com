@@ -1,7 +1,14 @@
-/* Facts about Mina that don't live in projects.js or skills.js.
-   Consumed only by api/chat.js to ground the assistant — nothing here is
-   rendered. Every line must be true and already public on the site; the
-   assistant is instructed never to state anything outside this context. */
+/* Mina's profile — facts that don't live in projects.js or skills.js, and the
+   one place contact details are typed.
+
+   Two readers:
+     the site       Hero, ContactForm, Footer and ChatWidget render the contact
+                    fields (email, phone, linkedin, github, resume).
+     the assistant  api/chat.js builds its prompt from `bio`, `experience` and
+                    `notes`. It does not use `phone` or `resume`.
+
+   Every line must be true and already public on the site; the assistant is
+   instructed never to state anything outside its context. */
 
 export const bio = {
   name: 'Mina Abdel-Masih',
@@ -16,9 +23,13 @@ export const bio = {
   interests:
     'Full-stack development, applied AI, and building products that solve real problems.',
   email: 'minarouma@gmail.com',
+  phone: '984-298-9201',
   linkedin: 'https://www.linkedin.com/in/mina-abdel-masih-93a443217',
   github: 'https://github.com/WilwilMina',
   site: 'https://MinaAbdel-Masih.com',
+  // Served from public/. Case-sensitive on Vercel — `npm run check:assets`
+  // verifies this path resolves.
+  resume: '/images/Minas_Resume.pdf',
 }
 
 /* Work history, most relevant first. Structured rather than prose so the
