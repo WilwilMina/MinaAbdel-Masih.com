@@ -12,7 +12,7 @@
   Written against the raw Node req/res API rather than Vercel's res.json()
   helpers so the same handler runs unmodified under the Vite dev middleware.
 */
-import { tier1, tier2 } from '../src/data/projects.js'
+import { tier1, tier2, repoStatus } from '../src/data/projects.js'
 import { stack, certifications } from '../src/data/skills.js'
 import { bio, experience, notes } from '../src/data/bio.js'
 import { honors, interests } from '../src/data/about.js'
@@ -53,11 +53,13 @@ function rateLimited(ip) {
 export function buildSystemPrompt() {
   const projects = [...tier1, ...tier2]
     .map((p) => {
-      const repo = p.locked
-        ? 'private (course project, on request)'
-        : p.github && p.github !== '#'
-          ? p.github
-          : 'repo not public yet'
+      const status = repoStatus(p)
+      const repo =
+        status.kind === 'private'
+          ? 'private (course project, on request)'
+          : status.kind === 'public'
+            ? status.url
+            : 'repo not public yet'
       return `- ${p.title} [${p.tags.join(', ')}] — ${p.desc} (${repo})`
     })
     .join('\n')

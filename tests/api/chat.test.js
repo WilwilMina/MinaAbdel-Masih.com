@@ -1,0 +1,72 @@
+/* The system prompt is everything the assistant knows. These tests pin what
+   it is told about where each project's source lives — get a branch wrong and
+   the model tells a recruiter a private repo is public, or hands out a URL
+   that was never meant to be shared.
+
+   Only buildSystemPrompt() is exercised. The request handler (and therefore
+   the Gemini API) is never called from here. */
+import { describe, expect, it, vi } from 'vitest'
+
+vi.mock('../../src/data/projects.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  tier1: [
+    {
+      id: 'pub',
+      kicker: 'Demo',
+      title: 'Public Thing',
+      desc: 'Does public things.',
+      image: '/pics/pub.png',
+      alt: 'Public Thing',
+      tags: ['Go'],
+      github: 'https://github.com/someone/public-thing',
+    },
+  ],
+  tier2: [
+    {
+      id: 'priv',
+      title: 'Private Thing',
+      // Deliberately avoids the word "private", so the assertion below can
+      // only be satisfied by the repo status, not by this description.
+      desc: 'Does classified things.',
+      image: '/pics/priv.png',
+      alt: 'Private Thing',
+      tags: ['C'],
+      locked: true,
+      github: 'https://github.com/someone/secret-thing',
+    },
+    {
+      id: 'soon',
+      title: 'Unreleased Thing',
+      desc: 'Does future things.',
+      image: '/pics/soon.png',
+      alt: 'Unreleased Thing',
+      tags: ['Rust'],
+      github: '#',
+    },
+  ],
+}))
+
+const { buildSystemPrompt } = await import('../../api/chat.js')
+
+const lineFor = (title) =>
+  buildSystemPrompt()
+    .split('\n')
+    .find((line) => line.includes(title))
+
+describe('buildSystemPrompt — project source', () => {
+  it('gives the repository URL for a public project', () => {
+    expect(lineFor('Public Thing')).toContain('https://github.com/someone/public-thing')
+  })
+
+  it('describes a locked project as private and never reveals its URL', () => {
+    const line = lineFor('Private Thing')
+    expect(line).toContain('private')
+    expect(line).not.toContain('secret-thing')
+  })
+
+  it('says an unpublished project has no public repo, without a link', () => {
+    const line = lineFor('Unreleased Thing')
+    expect(line).toContain('not public yet')
+    expect(line).not.toContain('http')
+  })
+})

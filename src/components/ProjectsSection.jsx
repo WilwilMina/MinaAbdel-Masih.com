@@ -1,25 +1,28 @@
 /*
   ProjectsSection — two tiers, both driven by data/projects.js:
-    Tier 1 (featured): large alternating image/content rows with a GitHub
-      hover overlay on the image plus an always-visible GitHub link below.
+    Tier 1 (featured): large alternating image/content rows with an overlay
+      button on the image — shown on hover, and kept always visible on touch
+      devices by the `hover: none` rule in Projects.css.
     Tier 2 (other): compact card grid rendered via <ProjectCard />.
+  What the overlay button offers (GitHub link, lock to Contact, or a disabled
+  placeholder) comes from repoStatus() in data/projects.js.
   Section + Tier 1 styles live in Projects.css; card styles in ProjectCard.css.
 */
-import { tier1, tier2 } from '../data/projects.js'
+import { tier1, tier2, repoStatus } from '../data/projects.js'
 import ProjectCard from './ProjectCard.jsx'
 import './Projects.css'
 
-function FeaturedProject({ project }) {
-  const hasRepo = project.github && project.github !== '#'
+export function FeaturedProject({ project }) {
+  const repo = repoStatus(project)
 
   return (
     <article className={`project ${project.reverse ? 'project--reverse' : ''}`}>
       <div className="project-media">
         <img src={project.image} alt={project.alt} loading="lazy" />
         <div className="project-overlay">
-          {hasRepo ? (
+          {repo.kind === 'public' && (
             <a
-              href={project.github}
+              href={repo.url}
               className="overlay-btn"
               aria-label={`View ${project.title} on GitHub`}
               target="_blank"
@@ -27,7 +30,19 @@ function FeaturedProject({ project }) {
             >
               <i className="fa-brands fa-github"></i>
             </a>
-          ) : (
+          )}
+          {/* Course projects: point recruiters at Contact rather than a dead link. */}
+          {repo.kind === 'private' && (
+            <a
+              href="#contact"
+              className="overlay-btn"
+              aria-label={`${project.title} — source available on request, get in touch`}
+              title="Source available on request"
+            >
+              <i className="fa-solid fa-lock"></i>
+            </a>
+          )}
+          {repo.kind === 'unpublished' && (
             <span className="overlay-btn disabled" title="Coming soon" aria-label="Repository coming soon">
               <i className="fa-brands fa-github"></i>
             </span>
@@ -77,16 +92,7 @@ function ProjectsSection() {
 
         <div className="project-grid">
           {tier2.map((project) => (
-            <ProjectCard
-              key={project.id}
-              title={project.title}
-              desc={project.desc}
-              image={project.image}
-              alt={project.alt}
-              tags={project.tags}
-              github={project.github}
-              locked={project.locked}
-            />
+            <ProjectCard key={project.id} project={project} />
           ))}
         </div>
       </div>

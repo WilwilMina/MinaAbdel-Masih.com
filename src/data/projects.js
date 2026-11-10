@@ -75,3 +75,18 @@ export const tier2 = [
     locked: true,
   },
 ]
+
+/* Where a project's source lives. The one place that knows `locked` beats a
+   GitHub URL and that '#' is a "not published yet" placeholder — the featured
+   rows, the cards, and the assistant's prompt all ask here instead of
+   re-deriving it.
+     { kind: 'public', url }   real repo, link to it
+     { kind: 'private' }       course project, source on request
+     { kind: 'unpublished' }   no repo to link yet */
+export function repoStatus(project) {
+  if (project.locked) return { kind: 'private' }
+  if (project.github && project.github !== '#') {
+    return { kind: 'public', url: project.github }
+  }
+  return { kind: 'unpublished' }
+}

@@ -1,21 +1,24 @@
 /*
   ProjectCard — compact card for the Tier 2 "Other Projects" grid.
-  Props: title, desc, image, alt, tags (string[]), github (URL or '#'),
-         locked (bool — course project whose source stays private).
-  Folder icon top-left; top-right is a GitHub link, or a lock linking to
-  Contact when locked. A '#' github value renders a disabled placeholder.
+  Props: project — one entry from data/projects.js
+         ({ title, desc, image, alt, tags, github?, locked? }).
+  Folder icon top-left; what the top-right corner offers comes from
+  repoStatus(): a GitHub link, a lock linking to Contact for a private course
+  project, or a disabled placeholder when there is no repo to link yet.
 */
+import { repoStatus } from '../data/projects.js'
 import './ProjectCard.css'
 
-function ProjectCard({ title, desc, image, alt, tags, github, locked }) {
-  const hasRepo = !locked && github && github !== '#'
+function ProjectCard({ project }) {
+  const { title, desc, image, alt, tags } = project
+  const repo = repoStatus(project)
 
   return (
     <article className="project-card">
       <div className="project-card-top">
         <i className="fa-solid fa-folder-open card-folder"></i>
 
-        {locked ? (
+        {repo.kind === 'private' && (
           <a
             className="card-lock"
             href="#contact"
@@ -24,17 +27,19 @@ function ProjectCard({ title, desc, image, alt, tags, github, locked }) {
           >
             <i className="fa-solid fa-lock"></i>
           </a>
-        ) : hasRepo ? (
+        )}
+        {repo.kind === 'public' && (
           <a
             className="card-github"
-            href={github}
+            href={repo.url}
             aria-label={`View ${title} on GitHub`}
             target="_blank"
             rel="noopener noreferrer"
           >
             <i className="fa-brands fa-github"></i>
           </a>
-        ) : (
+        )}
+        {repo.kind === 'unpublished' && (
           <span className="card-github disabled" aria-label="Repository coming soon" title="Coming soon">
             <i className="fa-brands fa-github"></i>
           </span>
@@ -55,7 +60,7 @@ function ProjectCard({ title, desc, image, alt, tags, github, locked }) {
       </ul>
 
       {/* Course projects: point recruiters at Contact rather than a dead link. */}
-      {locked && (
+      {repo.kind === 'private' && (
         <a className="card-private-note" href="#contact">
           <i className="fa-solid fa-lock"></i>
           <span>Source available on request</span>
