@@ -21,7 +21,7 @@ function Hero() {
         <div className="hero-chips">
           {CHIPS.map((chip) => (
             <span className="chip" key={chip.label}>
-              <i className={chip.icon}></i> {chip.label}
+              <i className={chip.icon} aria-hidden="true"></i> {chip.label}
             </span>
           ))}
         </div>
@@ -39,7 +39,7 @@ function Hero() {
         <div className="hero-ctas">
           <a href="#projects" className="btn btn-primary">View My Work</a>
           <a href={bio.resume} target="_blank" rel="noopener noreferrer" className="btn btn-outline">
-            <i className="fa-solid fa-file-arrow-down"></i> Resume
+            <i className="fa-solid fa-file-arrow-down" aria-hidden="true"></i> Resume
           </a>
         </div>
 
@@ -50,7 +50,7 @@ function Hero() {
             target="_blank"
             rel="noopener noreferrer"
           >
-            <i className="fa-brands fa-linkedin"></i>
+            <i className="fa-brands fa-linkedin" aria-hidden="true"></i>
           </a>
           <a
             href={bio.github}
@@ -58,7 +58,7 @@ function Hero() {
             target="_blank"
             rel="noopener noreferrer"
           >
-            <i className="fa-brands fa-github"></i>
+            <i className="fa-brands fa-github" aria-hidden="true"></i>
           </a>
         </div>
       </div>

@@ -16,7 +16,7 @@ function ProjectCard({ project }) {
   return (
     <article className="project-card">
       <div className="project-card-top">
-        <i className="fa-solid fa-folder-open card-folder"></i>
+        <i className="fa-solid fa-folder-open card-folder" aria-hidden="true"></i>
 
         {repo.kind === 'private' && (
           <a
@@ -25,7 +25,7 @@ function ProjectCard({ project }) {
             aria-label={`${title} — source available on request, get in touch`}
             title="Source available on request"
           >
-            <i className="fa-solid fa-lock"></i>
+            <i className="fa-solid fa-lock" aria-hidden="true"></i>
           </a>
         )}
         {repo.kind === 'public' && (
@@ -36,12 +36,12 @@ function ProjectCard({ project }) {
             target="_blank"
             rel="noopener noreferrer"
           >
-            <i className="fa-brands fa-github"></i>
+            <i className="fa-brands fa-github" aria-hidden="true"></i>
           </a>
         )}
         {repo.kind === 'unpublished' && (
           <span className="card-github disabled" aria-label="Repository coming soon" title="Coming soon">
-            <i className="fa-brands fa-github"></i>
+            <i className="fa-brands fa-github" aria-hidden="true"></i>
           </span>
         )}
       </div>
@@ -62,7 +62,7 @@ function ProjectCard({ project }) {
       {/* Course projects: point recruiters at Contact rather than a dead link. */}
       {repo.kind === 'private' && (
         <a className="card-private-note" href="#contact">
-          <i className="fa-solid fa-lock"></i>
+          <i className="fa-solid fa-lock" aria-hidden="true"></i>
           <span>Source available on request</span>
         </a>
       )}

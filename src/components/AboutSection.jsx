@@ -35,7 +35,7 @@ function AboutSection() {
                 style={{ '--tint': stat.tint }}
               >
                 <span className="about-stat-icon">
-                  <i className={stat.icon}></i>
+                  <i className={stat.icon} aria-hidden="true"></i>
                 </span>
                 <div className="about-stat-body">
                   <span className="about-stat-value">{stat.value}</span>
@@ -53,7 +53,7 @@ function AboutSection() {
             <ul className="about-honors">
               {honors.map((item) => (
                 <li key={item.text}>
-                  <i className={item.icon}></i>
+                  <i className={item.icon} aria-hidden="true"></i>
                   <span>{item.text}</span>
                 </li>
               ))}
@@ -65,7 +65,7 @@ function AboutSection() {
             <ul className="about-interests">
               {interests.map((item) => (
                 <li key={item.label} style={{ '--tint': item.tint }}>
-                  <i className={item.icon}></i>
+                  <i className={item.icon} aria-hidden="true"></i>
                   <span>{item.label}</span>
                 </li>
               ))}
@@ -85,7 +85,7 @@ function AboutSection() {
                 {fact.dot ? (
                   <span className="about-photo-dot" aria-hidden="true"></span>
                 ) : (
-                  <i className={fact.icon}></i>
+                  <i className={fact.icon} aria-hidden="true"></i>
                 )}
                 <div>
                   <span className="about-photo-title">{fact.title}</span>

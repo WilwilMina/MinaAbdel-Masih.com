@@ -66,9 +66,9 @@ function ContactForm() {
             aria-controls="contact-panel"
           >
             {revealed ? (
-              <><i className="fa-solid fa-chevron-up"></i> Collapse</>
+              <><i className="fa-solid fa-chevron-up" aria-hidden="true"></i> Collapse</>
             ) : (
-              <><i className="fa-solid fa-envelope"></i> Contact Me</>
+              <><i className="fa-solid fa-envelope" aria-hidden="true"></i> Contact Me</>
             )}
           </button>
         </div>
@@ -80,11 +80,11 @@ function ContactForm() {
             <div className="contact-left">
               <div className="contact-details">
                 <p>
-                  <i className="fa-solid fa-paper-plane"></i>
+                  <i className="fa-solid fa-paper-plane" aria-hidden="true"></i>
                   <a href={`mailto:${bio.email}`}>{bio.email}</a>
                 </p>
                 <p>
-                  <i className="fa-solid fa-square-phone"></i>
+                  <i className="fa-solid fa-square-phone" aria-hidden="true"></i>
                   {/* US number: tel: gets +1 and the ten digits; the text keeps the dashes. */}
                   <a href={`tel:+1${bio.phone.replace(/\D/g, '')}`}>{bio.phone}</a>
                 </p>
@@ -97,7 +97,7 @@ function ContactForm() {
                   rel="noopener noreferrer"
                   aria-label="LinkedIn"
                 >
-                  <i className="fa-brands fa-linkedin"></i>
+                  <i className="fa-brands fa-linkedin" aria-hidden="true"></i>
                 </a>
                 <a
                   href={bio.github}
@@ -105,12 +105,12 @@ function ContactForm() {
                   rel="noopener noreferrer"
                   aria-label="GitHub"
                 >
-                  <i className="fa-brands fa-github"></i>
+                  <i className="fa-brands fa-github" aria-hidden="true"></i>
                 </a>
               </div>
 
               <a href={bio.resume} download className="btn btn-outline contact-resume">
-                <i className="fa-solid fa-file-arrow-down"></i> Download Resume
+                <i className="fa-solid fa-file-arrow-down" aria-hidden="true"></i> Download Resume
               </a>
             </div>
 

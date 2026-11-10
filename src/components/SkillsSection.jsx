@@ -6,8 +6,12 @@
   technology without its real logo doesn't get a ball. Narrow screens and
   reduced-motion users get pills for everything — WebGL isn't worth the
   battery on a phone.
+  The canvas chunk (and its textures) is only requested once the section
+  comes within ~600px of the viewport; until then, and while it loads, the
+  same pills show. Once loaded it stays mounted — the canvas pauses its own
+  rendering when off-screen.
 */
-import { Suspense, lazy, useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { stack, certifications } from '../data/skills.js'
 import './Skills.css'
 
@@ -37,12 +41,41 @@ function useCanvasAllowed() {
   return allowed
 }
 
+/* Latches true the first time `ref` comes within 600px of the viewport.
+   Only watches while `enabled`. Without IntersectionObserver it is true
+   straight away. */
+function useNearViewport(ref, enabled) {
+  const [near, setNear] = useState(false)
+
+  useEffect(() => {
+    if (!enabled || near) return
+    if (typeof window.IntersectionObserver !== 'function') {
+      setNear(true)
+      return
+    }
+    const observer = new window.IntersectionObserver(
+      (entries) => {
+        // The first report after observe() is often "not intersecting".
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setNear(true)
+          observer.disconnect()
+        }
+      },
+      { rootMargin: '600px 0px' }
+    )
+    observer.observe(ref.current)
+    return () => observer.disconnect()
+  }, [ref, enabled, near])
+
+  return near
+}
+
 function SkillPills({ items }) {
   return (
     <div className="skills-grid">
       {items.map((skill) => (
         <div className="skill-pill" key={skill.label}>
-          <i className={skill.icon}></i> {skill.label}
+          <i className={skill.icon} aria-hidden="true"></i> {skill.label}
         </div>
       ))}
     </div>
@@ -50,10 +83,12 @@ function SkillPills({ items }) {
 }
 
 function SkillsSection() {
+  const sectionRef = useRef(null)
   const canvasAllowed = useCanvasAllowed()
+  const near = useNearViewport(sectionRef, canvasAllowed)
 
   return (
-    <section id="skills">
+    <section id="skills" ref={sectionRef}>
       <div className="section-inner skills-inner">
         <span className="eyebrow">Tech Stack</span>
         <h2 className="section-title">Skills &amp; Tools</h2>
@@ -63,9 +98,13 @@ function SkillsSection() {
 
         {canvasAllowed ? (
           <>
-            <Suspense fallback={<SkillPills items={withLogos} />}>
-              <SkillsCanvas items={withLogos} columns={4} />
-            </Suspense>
+            {near ? (
+              <Suspense fallback={<SkillPills items={withLogos} />}>
+                <SkillsCanvas items={withLogos} columns={4} />
+              </Suspense>
+            ) : (
+              <SkillPills items={withLogos} />
+            )}
             {withoutLogos.length > 0 && <SkillPills items={withoutLogos} />}
           </>
         ) : (
@@ -78,7 +117,7 @@ function SkillsSection() {
           <div className="cert-cards">
             {certifications.map((cert) => (
               <div className="cert-card" key={cert.label}>
-                <i className="fa-solid fa-certificate"></i>
+                <i className="fa-solid fa-certificate" aria-hidden="true"></i>
                 <span>{cert.label}</span>
               </div>
             ))}

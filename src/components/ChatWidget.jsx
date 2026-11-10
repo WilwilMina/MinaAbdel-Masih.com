@@ -28,7 +28,7 @@ const ASK_INTRO =
   "Go ahead — ask me anything about Mina's work, skills, or background. Replies here are AI-generated and your question is sent to Google's Gemini, so check anything important with Mina."
 
 const BotAvatar = () => (
-  <span className="msg-avatar"><i className="fa-solid fa-wand-magic-sparkles"></i></span>
+  <span className="msg-avatar"><i className="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></span>
 )
 
 function ChatWidget() {
@@ -118,7 +118,7 @@ function ChatWidget() {
     <>
       {!open && (
         <button className="chat-fab" ref={fabRef} onClick={() => setOpen(true)} aria-label="Open chat">
-          <i className="fa-solid fa-comment-dots"></i>
+          <i className="fa-solid fa-comment-dots" aria-hidden="true"></i>
         </button>
       )}
 
@@ -134,14 +134,14 @@ function ChatWidget() {
         >
           <div className="chat-header">
             <div className="chat-header-left">
-              <span className="chat-avatar"><i className="fa-solid fa-wand-magic-sparkles"></i></span>
+              <span className="chat-avatar"><i className="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></span>
               <div>
                 <div className="chat-title">Mina's Assistant</div>
                 <div className="chat-online"><span className="dot"></span> AI assistant</div>
               </div>
             </div>
             <button className="chat-close" onClick={() => setOpen(false)} aria-label="Minimize chat">
-              <i className="fa-solid fa-chevron-down"></i>
+              <i className="fa-solid fa-chevron-down" aria-hidden="true"></i>
             </button>
           </div>
 
@@ -174,7 +174,7 @@ function ChatWidget() {
                     onClick={() => handleQuestion(q)}
                     aria-disabled={typing || undefined}
                   >
-                    <i className={`fa-solid ${q.icon}`}></i> {q.text}
+                    <i className={`fa-solid ${q.icon}`} aria-hidden="true"></i> {q.text}
                   </button>
                 ))}
                 <button
@@ -182,7 +182,7 @@ function ChatWidget() {
                   onClick={openAskMode}
                   aria-disabled={typing || undefined}
                 >
-                  <i className="fa-solid fa-pen-to-square"></i> Ask other questions
+                  <i className="fa-solid fa-pen-to-square" aria-hidden="true"></i> Ask other questions
                 </button>
               </div>
             )}
@@ -197,7 +197,7 @@ function ChatWidget() {
                 aria-label="Back to common questions"
                 title="Back to common questions"
               >
-                <i className="fa-solid fa-list-ul"></i>
+                <i className="fa-solid fa-list-ul" aria-hidden="true"></i>
               </button>
               <input
                 ref={inputRef}
@@ -216,7 +216,7 @@ function ChatWidget() {
                 disabled={typing || !draft.trim()}
                 aria-label="Send message"
               >
-                <i className="fa-solid fa-paper-plane"></i>
+                <i className="fa-solid fa-paper-plane" aria-hidden="true"></i>
               </button>
             </form>
           )}

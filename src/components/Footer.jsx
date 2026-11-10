@@ -22,7 +22,7 @@ function Footer() {
     <footer id="footer">
       <div className="footer-inner">
         <button className="back-to-top" onClick={scrollToTop} aria-label="Back to top">
-          <i className="fa-solid fa-arrow-up"></i>
+          <i className="fa-solid fa-arrow-up" aria-hidden="true"></i>
         </button>
 
         {/* Top tier */}
@@ -36,7 +36,7 @@ function Footer() {
           </div>
 
           <a className="footer-email" href={`mailto:${bio.email}`}>
-            <i className="fa-solid fa-envelope"></i> {bio.email}
+            <i className="fa-solid fa-envelope" aria-hidden="true"></i> {bio.email}
           </a>
         </div>
 

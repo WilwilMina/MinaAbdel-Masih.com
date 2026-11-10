@@ -27,7 +27,7 @@ function FeaturedProject({ project }) {
               target="_blank"
               rel="noopener noreferrer"
             >
-              <i className="fa-brands fa-github"></i>
+              <i className="fa-brands fa-github" aria-hidden="true"></i>
             </a>
           )}
           {/* Course projects: point recruiters at Contact rather than a dead link. */}
@@ -38,12 +38,12 @@ function FeaturedProject({ project }) {
               aria-label={`${project.title} — source available on request, get in touch`}
               title="Source available on request"
             >
-              <i className="fa-solid fa-lock"></i>
+              <i className="fa-solid fa-lock" aria-hidden="true"></i>
             </a>
           )}
           {repo.kind === 'unpublished' && (
             <span className="overlay-btn disabled" title="Coming soon" aria-label="Repository coming soon">
-              <i className="fa-brands fa-github"></i>
+              <i className="fa-brands fa-github" aria-hidden="true"></i>
             </span>
           )}
         </div>
