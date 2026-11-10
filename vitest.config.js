@@ -8,6 +8,12 @@
   Tests live in tests/ rather than next to the components so src/ stays
   exactly "what ships", and so scripts/check-assets.mjs (which scans src/ for
   /images/ references) never trips over a made-up path in a fixture.
+
+  maxWorkers is capped so a test run leaves the rest of the machine usable.
+  The suite is small on purpose — it should finish in seconds.
+
+  Coverage (`npm run test:coverage`) is a report, not a gate: no thresholds.
+  The 3D canvas is left out because jsdom has no WebGL to run it in.
 */
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
@@ -18,5 +24,12 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['tests/**/*.test.{js,jsx}'],
     setupFiles: ['./tests/setup.js'],
+    maxWorkers: 4,
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{js,jsx}', 'api/**/*.js'],
+      exclude: ['src/components/canvas/**', 'src/main.jsx'],
+      reporter: ['text-summary', 'html'],
+    },
   },
 })
