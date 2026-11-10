@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "test": "vitest run",
     "check:assets": "node scripts/check-assets.mjs"
   },
   "dependencies": {
@@ -17,7 +18,11 @@
     "three": "^0.169.0"
   },
   "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "@vitejs/plugin-react": "^4.3.1",
-    "vite": "^5.4.2"
+    "jsdom": "^26.1.0",
+    "vite": "^5.4.2",
+    "vitest": "^3.2.7"
   }
 }
