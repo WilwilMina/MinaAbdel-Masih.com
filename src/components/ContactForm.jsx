@@ -132,9 +132,20 @@ function ContactForm() {
                   <textarea id="contact-message" name="Message" rows="6" placeholder="Your Message"
                     maxLength={5000} required></textarea>
                 </div>
-                {/* Honeypot: off-screen, out of the tab order and the a11y tree. */}
+                {/* Honeypot: off-screen, out of the tab order and the a11y tree.
+                    The data-* attributes ask password managers (1Password,
+                    LastPass, Dashlane) not to fill it: a real visitor whose
+                    manager filled this field would have their message dropped. */}
                 <div className="contact-trap" aria-hidden="true">
-                  <input type="text" name="Website" tabIndex={-1} autoComplete="off" />
+                  <input
+                    type="text"
+                    name="Website"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    data-1p-ignore
+                    data-lpignore="true"
+                    data-form-type="other"
+                  />
                 </div>
                 <button type="submit" className="btn btn-primary" disabled={sending}>
                   Send Message ✉️
