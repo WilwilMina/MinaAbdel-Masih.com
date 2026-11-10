@@ -28,7 +28,7 @@ function Footer() {
         {/* Top tier */}
         <div className="footer-top">
           <div className="footer-brand">
-            <img src="/images/logo-mark.png" className="footer-logo" alt="Mina Abdel-Masih logo" />
+            <img src="/images/logo-mark.webp" className="footer-logo" alt="Mina Abdel-Masih logo" />
             <div>
               <div className="footer-name">Mina Abdel-Masih</div>
               <div className="footer-tagline">Computer Science @ NC State · AI &amp; Software Engineering</div>

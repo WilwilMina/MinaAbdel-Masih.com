@@ -60,7 +60,7 @@ function Nav() {
     <nav id="main-nav" className={scrolled ? 'scrolled' : ''}>
       <div className="nav-inner">
         <a href="#hero" className="nav-logo-link" onClick={closeMenu}>
-          <img src="/images/logo-mark.png" className="logo" alt="Mina Abdel-Masih logo" />
+          <img src="/images/logo-mark.webp" className="logo" alt="Mina Abdel-Masih logo" />
         </a>
 
         {/* Desktop links — hidden below 900px via CSS */}
