@@ -1,66 +1,68 @@
 /*
-  Hero — full-viewport landing section.
-  Composes ParticleCanvas (background) + TypingText (animated role) and renders
-  the chips, name, sub-intro, CTA buttons, and social links.
-  Content fades up on mount via the .hero-content entrance animation in Hero.css.
+  Hero — the first screen: a "player card" for Mina.
+  Renders the label, the name, the intro, a row of stats, three buttons
+  (resume, GitHub, LinkedIn) and the "currently" line.
+  Copy comes from data/hero.js and data/now.js; links come from data/bio.js.
+  Everything is visible as soon as the page loads; nothing fades in.
+  No props.
 */
-import TypingText from './TypingText.jsx'
+import PixelIcon from './PixelIcon.jsx'
 import { bio } from '../data/bio.js'
+import { label, intro, stats } from '../data/hero.js'
+import { now } from '../data/now.js'
 import './Hero.css'
 
-const CHIPS = [
-  { icon: 'fa-solid fa-brain', label: 'AI Focus'   },
-  { icon: 'fa-solid fa-robot', label: 'SWE'        },
-  { icon: 'fa-solid fa-code',  label: 'Full-Stack' },
-]
+const NEW_TAB = { target: '_blank', rel: 'noopener noreferrer' }
+
+// Said by screen readers after each button's label; not shown on screen.
+const newTabNote = <span className="visually-hidden"> (opens in a new tab)</span>
 
 function Hero() {
   return (
     <section id="hero">
       <div className="hero-content">
-        <div className="hero-chips">
-          {CHIPS.map((chip) => (
-            <span className="chip" key={chip.label}>
-              <i className={chip.icon} aria-hidden="true"></i> {chip.label}
-            </span>
+        <p className="hero-label">{label}</p>
+
+        {/* The span keeps "Abdel-Masih" on one line; the name may only wrap
+            at the space. */}
+        <h1 className="hero-name">
+          Mina <span className="hero-name-keep">Abdel-Masih</span>
+        </h1>
+
+        <p className="hero-intro">{intro}</p>
+
+        <dl className="hero-stats">
+          {stats.map((stat) => (
+            <div className="hero-stat" key={stat.label}>
+              <dt>{stat.label}</dt>
+              <dd>{stat.value}</dd>
+            </div>
           ))}
+        </dl>
+
+        <div className="hero-actions">
+          <a href={bio.resume} className="btn btn-primary" {...NEW_TAB}>
+            <PixelIcon name="play" /> PRESS START: RESUME{newTabNote}
+          </a>
+          <a href={bio.github} className="btn btn-outline" {...NEW_TAB}>
+            GITHUB{newTabNote}
+          </a>
+          <a href={bio.linkedin} className="btn btn-outline" {...NEW_TAB}>
+            LINKEDIN{newTabNote}
+          </a>
         </div>
 
-        <h1 className="glow-name">Mina Abdel-Masih.</h1>
-
-        <h2 className="hero-role">
-          I'm a <TypingText />
-        </h2>
-
-        <p className="sub-intro">
-          I'm Mina, a CS student at NC State. Most of my projects always start with me wondering, "Is it possible for me to build this?" and spending a whole lot of time trying to figure it out.
+        <p className="hero-now">
+          <span className="hero-now-item">
+            <span className="hero-now-key">Building:</span> {now.building}
+          </span>
+          <span className="hero-now-item">
+            <span className="hero-now-key">Learning:</span> {now.learning}
+          </span>
+          <span className="hero-now-item">
+            <span className="hero-now-key">Last updated:</span> {now.updated}
+          </span>
         </p>
-
-        <div className="hero-ctas">
-          <a href="#projects" className="btn btn-primary">View My Work</a>
-          <a href={bio.resume} target="_blank" rel="noopener noreferrer" className="btn btn-outline">
-            <i className="fa-solid fa-file-arrow-down" aria-hidden="true"></i> Resume
-          </a>
-        </div>
-
-        <div className="hero-socials">
-          <a
-            href={bio.linkedin}
-            aria-label="LinkedIn"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <i className="fa-brands fa-linkedin" aria-hidden="true"></i>
-          </a>
-          <a
-            href={bio.github}
-            aria-label="GitHub"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <i className="fa-brands fa-github" aria-hidden="true"></i>
-          </a>
-        </div>
       </div>
     </section>
   )

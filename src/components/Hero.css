@@ -1,134 +1,123 @@
 /* ─── Hero ────────────────────────────────────────────────────
-   Full-viewport, centered. Particle canvas sits behind the content.
-   The name uses a teal → violet gradient (replacing the reference
-   site's orange/gold). Content fades up on mount.
+   Left-aligned like terminal output, in the same column as every other
+   section. The name is the one large thing on the screen; everything else
+   stays small and quiet around it. Nothing animates in.
    ───────────────────────────────────────────────────────────── */
 
 #hero {
-  position: relative;
-  width: 100%;
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  padding-top: 76px;
-  /* Soft, soothing glow behind the name — cool violet-white, not green */
-  background: radial-gradient(
-    ellipse 80% 50% at 50% 35%,
-    rgba(124, 111, 247, 0.08) 0%,
-    transparent 70%
-  );
+  padding-top: var(--nav-h);
 }
 
 .hero-content {
-  position: relative;
-  z-index: 1;
-  text-align: center;
-  max-width: 1000px;
-  padding: 5rem 6%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  /* Entrance: fade + rise on mount */
-  animation: heroFadeUp 0.8s ease both;
+  max-width: var(--max-w);
+  margin: 0 auto;
+  padding: 5rem var(--section-px) 4rem;
 }
 
-@keyframes heroFadeUp {
-  from { opacity: 0; transform: translateY(24px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-/* ─── Chips ─────────────────────────────────────────────────── */
-.hero-chips {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.6rem;
-  margin-bottom: 2rem;
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  padding: 0.4rem 0.9rem;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--text);
-}
-
-.chip i {
-  font-size: 0.7rem;
-  color: var(--accent);
-}
-
-/* ─── Name ──────────────────────────────────────────────────── */
-.glow-name {
-  font-size: clamp(2.5rem, 6.5vw, 5rem);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.05;
+.hero-label {
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  line-height: 1.6;
+  letter-spacing: 0.04em;
+  color: var(--amber);
   margin-bottom: 1rem;
-  /* Keep the full name on one line on desktop; wraps on small phones */
-  white-space: nowrap;
-  /* Teal → violet gradient text */
-  background: linear-gradient(120deg, var(--accent) 0%, #b7aef8 55%, var(--accent-2) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
 }
 
-/* ─── Role line ─────────────────────────────────────────────── */
-.hero-role {
-  font-size: clamp(1.5rem, 3vw, 2.5rem);
-  font-weight: 600;
-  color: var(--text);
+/* 112px on a desktop, scaling down with the screen. On a phone the name
+   wraps at the space, never inside "Abdel-Masih". */
+.hero-name {
+  font-family: var(--font-display);
+  font-size: clamp(3.5rem, 13vw, 7rem);
+  font-weight: 400;
+  line-height: 0.9;
+  color: var(--green);
   margin-bottom: 1.5rem;
 }
 
-/* ─── Sub-intro ─────────────────────────────────────────────── */
-.sub-intro {
-  font-size: 1.125rem;
-  color: var(--muted);
-  line-height: 1.7;
-  max-width: 620px;
-  margin-bottom: 2.5rem;
+.hero-name-keep {
+  white-space: nowrap;
 }
 
-/* ─── CTAs ──────────────────────────────────────────────────── */
-.hero-ctas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.9rem;
-  justify-content: center;
+.hero-intro {
+  max-width: 62ch;
+  font-size: 1.0625rem;
+  line-height: 1.7;
   margin-bottom: 2rem;
 }
 
-/* ─── Socials ───────────────────────────────────────────────── */
-.hero-socials {
+/* ─── Stats ─────────────────────────────────────────────────── */
+.hero-stats {
   display: flex;
-  gap: 1.2rem;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 2.25rem;
 }
 
-.hero-socials a {
-  font-size: 1.5rem;
+.hero-stat {
+  padding: 0.5rem 0.9rem 0.6rem;
+  background: var(--surface);
+  border: 2px solid var(--amber-border);
+  font-family: var(--font-ui);
+}
+
+.hero-stat dt {
+  font-size: var(--text-label);
+  letter-spacing: 0.06em;
   color: var(--muted);
-  transition: color var(--ease), transform var(--ease);
 }
 
-.hero-socials a:hover {
-  color: var(--accent);
-  transform: translateY(-3px);
+.hero-stat dd {
+  font-size: 0.9375rem;
+  color: var(--amber);
 }
 
-/* ─── Mobile: allow the name to wrap so it never overflows ───── */
+/* ─── Buttons ───────────────────────────────────────────────── */
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 2.25rem;
+}
+
+/* ─── "Currently" line ──────────────────────────────────────── */
+.hero-now {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.75rem;
+  padding-top: 1.25rem;
+  border-top: 2px dashed var(--border-dim);
+  font-size: var(--text-small);
+  color: var(--muted);
+}
+
+.hero-now-key {
+  color: var(--green);
+}
+
+/* ─── Phones ────────────────────────────────────────────────── */
 @media (max-width: 600px) {
-  .glow-name {
-    white-space: normal;
+  .hero-content {
+    padding-top: 3rem;
+    padding-bottom: 3rem;
+  }
+
+  /* Two stats per row, equal widths. */
+  .hero-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  /* Full-width buttons are easier to hit with a thumb. */
+  .hero-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .hero-actions .btn {
+    justify-content: center;
+  }
+
+  .hero-now {
+    flex-direction: column;
   }
 }

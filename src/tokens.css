@@ -1,0 +1,56 @@
+/* ─── Design tokens ─────────────────────────────────────────────
+   Every colour, font and shared measurement on the site, in one place.
+   Components use these variables only; no component stylesheet should carry
+   its own hex value for something listed here.
+
+   The look is a retro terminal: phosphor green on near-black, amber for
+   stats and achievements, square corners and hard offset "pixel" shadows.
+   No glow, no blur, no gradient text. */
+:root {
+  /* Palette */
+  --bg:            #0a0d0b;   /* page background                          */
+  --surface:       #0f1611;   /* raised panels: cards, nav, bands         */
+  --inset:         #16241a;   /* wells, placeholders, pressed states      */
+  --green:         #8df5a6;   /* headings, links, primary borders         */
+  --text:          #d4eedb;   /* body copy                                */
+  --muted:         #8db89a;   /* secondary copy, captions                 */
+  --amber:         #f5d36b;   /* stats, achievements, focus ring          */
+  --amber-border:  #5a4c1e;   /* borders around amber elements            */
+  --border-dim:    #23422c;   /* decorative borders and pixel shadows     */
+  --border-mid:    #3d6b4a;   /* borders that must be seen: form fields   */
+
+  /* Type. Pixel fonts are for headings, labels and UI chrome only; body
+     copy stays in the mono face at a readable size. */
+  --font-display:  'VT323', 'Courier New', monospace;        /* name, titles, quote  */
+  --font-ui:       'Silkscreen', 'Courier New', monospace;   /* nav, labels, buttons */
+  --font-body:     'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  --text-body:     1rem;      /* 16px; never below 15px for body copy     */
+  --text-small:    0.9375rem; /* 15px                                     */
+  --text-label:    0.75rem;   /* Silkscreen labels                        */
+
+  /* Shape */
+  --border-w:      3px;
+  --shadow-pixel:    6px 6px 0 var(--border-dim);
+  --shadow-pixel-sm: 4px 4px 0 var(--border-dim);
+
+  /* Layout */
+  --max-w:         1100px;
+  --section-py:    5rem;
+  --section-px:    1.5rem;
+  --nav-h:         64px;
+
+  /* Motion */
+  --ease:          0.12s steps(2, end);
+
+  /* ─── Names from before the redesign ──────────────────────────
+     Sections that have not been converted yet (About, Skills, Projects,
+     Contact, Footer, Chat) still read these. They point at the new palette
+     so those sections change colour now; each name goes away when its last
+     user is converted. */
+  --surface-2:     var(--inset);
+  --accent:        var(--green);
+  --accent-2:      var(--amber);
+  --border:        var(--border-dim);
+  --font:          var(--font-body);
+}

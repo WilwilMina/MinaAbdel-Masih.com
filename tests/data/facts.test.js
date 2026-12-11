@@ -10,6 +10,13 @@ import { answers } from '../../src/data/faq.js'
 import { certifications } from '../../src/data/skills.js'
 import { buildSystemPrompt } from '../../api/chat.js'
 
+// Imported lazily so the rest of this file still runs if hero.js is missing;
+// the hero scan below then fails on its own. The path sits in a variable
+// because Vite resolves a literal import() path up front and would fail the
+// whole file.
+const HERO_PATH = '../../src/data/hero.js'
+const hero = await import(/* @vite-ignore */ HERO_PATH).catch(() => null)
+
 const job = (org) => experience.find((e) => e.org === org)
 
 describe('bio', () => {
@@ -127,6 +134,15 @@ describe('retired phrases', () => {
       photoFacts: about.photoFacts,
       answers,
     }).toLowerCase()
+
+    const found = RETIRED.filter((p) => text.includes(p.toLowerCase()))
+    expect(found).toEqual([])
+  })
+
+  it('appear nowhere in the hero copy', () => {
+    expect(hero, 'src/data/hero.js loads').not.toBeNull()
+    expect([hero.label, hero.intro, hero.stats?.length].every(Boolean), 'label, intro and stats exported').toBe(true)
+    const text = JSON.stringify({ label: hero.label, intro: hero.intro, stats: hero.stats }).toLowerCase()
 
     const found = RETIRED.filter((p) => text.includes(p.toLowerCase()))
     expect(found).toEqual([])

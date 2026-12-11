@@ -1,0 +1,10 @@
+/* ─── PixelIcon ───────────────────────────────────────────────
+   Sized from the text around it: 0.75em tall, width from the shape's own
+   proportions (set inline by the component). */
+.pixel-icon {
+  display: inline-block;
+  height: 0.75em;
+  width: calc(0.75em * var(--icon-ratio, 1));
+  flex: none;
+  fill: currentColor;
+}

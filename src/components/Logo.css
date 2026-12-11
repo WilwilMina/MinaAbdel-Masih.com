@@ -1,0 +1,17 @@
+/* ─── Logo ────────────────────────────────────────────────────
+   16 x 13 pixel grid. The default size is 3 real pixels per grid pixel, so
+   every edge lands on a whole pixel. */
+.crt-logo {
+  display: block;
+  width: 48px;
+  height: 39px;
+  flex: none;
+}
+
+.crt-logo-monitor {
+  fill: var(--text);
+}
+
+.crt-logo-letter {
+  fill: var(--green);
+}

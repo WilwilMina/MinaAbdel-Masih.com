@@ -1,0 +1,76 @@
+/* ─── QuoteBox ────────────────────────────────────────────────
+   A dialog box from an old RPG: light border, hard shadow, the speaker's
+   name on a tab that sits over the top border.
+   ───────────────────────────────────────────────────────────── */
+
+.quote-wrap {
+  max-width: var(--max-w);
+  margin: 0 auto;
+  padding: 1rem var(--section-px) 5rem;
+}
+
+.quote-box {
+  position: relative;
+  padding: 2.5rem 2rem 2.25rem;
+  background: var(--surface);
+  border: var(--border-w) solid var(--text);
+  box-shadow: var(--shadow-pixel);
+}
+
+.quote-tab {
+  position: absolute;
+  top: 0;
+  left: 1.5rem;
+  transform: translateY(-55%);
+  padding: 0.3rem 0.7rem;
+  background: var(--text);
+  color: var(--bg);
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.quote-text {
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 5vw, 2.625rem);
+  line-height: 1.05;
+  color: var(--text);
+}
+
+/* "More text" arrow in the bottom-right corner. */
+.quote-next {
+  position: absolute;
+  right: 1rem;
+  bottom: 0.9rem;
+  height: 0.6rem;
+  width: 1.05rem;
+  color: var(--text);
+}
+
+/* Added once the box has scrolled into view: four blinks, then still. A
+   blink that never stops would fail WCAG 2.2.2. */
+.quote-next--blink {
+  animation: quoteBlink 1s steps(1, end) 4;
+}
+
+@keyframes quoteBlink {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quote-next--blink {
+    animation: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .quote-wrap {
+    padding-bottom: 3.5rem;
+  }
+
+  .quote-box {
+    padding: 2.25rem 1.25rem 2rem;
+  }
+}

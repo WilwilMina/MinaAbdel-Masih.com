@@ -26,8 +26,8 @@ describe('usePrefersReducedMotion', () => {
     expect(result.current).toBe(true)
   })
 
-  // Catches a dropped effect cleanup: every consumer (starfield, typing text,
-  // footer) would leak a listener per mount.
+  // Catches a dropped effect cleanup: every consumer (the footer, for one)
+  // would leak a listener per mount.
   it('R1: removes its change listener on unmount', () => {
     const media = stubMatchMedia({ reducedMotion: false })
     const { unmount } = renderHook(() => usePrefersReducedMotion())

@@ -1,26 +1,7 @@
-/* ─── Design Tokens ─────────────────────────────────────────── */
-:root {
-  /* Palette */
-  --bg:           #100e1d;   /* page base — deep purple-dark              */
-  --surface:      #1a1730;   /* cards, nav, inputs                        */
-  --surface-2:    #221e3a;   /* hover states on surfaces                  */
-  --accent:       #2de2b6;   /* teal-mint — primary CTA, hover, active    */
-  --accent-2:     #7c6ff7;   /* indigo/violet — gradients, secondary use  */
-  --text:         #e8e6f0;   /* body copy                                 */
-  --muted:        #9896b0;   /* eyebrows, meta, placeholder               */
-  --border:       rgba(255, 255, 255, 0.08);
-
-  /* Typography */
-  --font:         'Poppins', sans-serif;
-
-  /* Layout */
-  --max-w:        1100px;
-  --section-py:   5rem;
-  --section-px:   1.5rem;
-
-  /* Transitions */
-  --ease:         0.25s ease;
-}
+/* ─── Global styles ─────────────────────────────────────────────
+   Reset, page background and the few classes shared by more than one
+   component. Colours and fonts come from tokens.css. */
+@import './tokens.css';
 
 /* ─── Reset ─────────────────────────────────────────────────── */
 *, *::before, *::after {
@@ -31,49 +12,40 @@
 
 html {
   scroll-behavior: smooth;
+  /* Anchor jumps land below the fixed nav (its height plus its border)
+     instead of underneath it. */
+  scroll-padding-top: calc(var(--nav-h) + var(--border-w));
 }
 
 body {
-  font-family: var(--font);
-  /* Soft night-sky gradient (purple → deep blue), fixed to the viewport
-     so it reads like a calm sky behind the drifting stars. */
-  background: linear-gradient(180deg, #16112e 0%, #100e1d 55%, #0c1226 100%) fixed;
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  /* Faint CRT scanlines: one barely-lit row every three pixels. Painted on
+     the page background, so they sit behind the text and never over it. */
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(141, 245, 166, 0.03) 0,
+      rgba(141, 245, 166, 0.03) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    var(--bg);
   color: var(--text);
   line-height: 1.6;
   overflow-x: hidden;
 }
 
-/* ─── Site-wide particle background ──────────────────────────────
-   Fixed canvas painted behind all content. Sections use transparent
-   (or semi-transparent) backgrounds so the dots show through everywhere.
-   pointer-events:none keeps it from blocking clicks. */
-#bg-canvas {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 0;
-  opacity: 0.9;
-  pointer-events: none;
+::selection {
+  background: var(--green);
+  color: var(--bg);
 }
 
-/* Content must sit above the canvas (which is positioned at z-index 0). */
-main,
-#footer {
-  position: relative;
-  z-index: 1;
-}
-
-/* ─── Frosted section panel ──────────────────────────────────────
-   Subtle translucent band with a light blur, so the starfield stays
-   visible (just softened) behind it. Applied to alternating sections
-   to give each one a clear edge without losing the minimal space feel. */
-.section-frosted {
-  background: rgba(26, 23, 48, 0.32);
-  -webkit-backdrop-filter: blur(7px);
-  backdrop-filter: blur(7px);
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+/* One focus ring for the whole site: amber, so it stands out from the green
+   borders it usually sits next to. */
+:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 3px;
 }
 
 a {
@@ -91,13 +63,39 @@ img {
 }
 
 button {
-  font-family: var(--font);
+  font-family: var(--font-body);
   cursor: pointer;
   border: none;
   background: none;
 }
 
-/* ─── Shared Utility Classes ─────────────────────────────────── */
+main,
+#footer {
+  position: relative;
+}
+
+/* ─── Raised section band ────────────────────────────────────────
+   Alternating sections sit on the raised surface with a border above and
+   below, so each one has a clear edge. (The class name is from the old
+   frosted-glass look; it is renamed when the sections are converted.) */
+.section-frosted {
+  background: var(--surface);
+  border-top: var(--border-w) solid var(--border-dim);
+  border-bottom: var(--border-w) solid var(--border-dim);
+}
+
+/* ─── Shared utility classes ─────────────────────────────────── */
+
+/* Text for screen readers only: in the page, but not on the screen. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .section-inner {
   max-width: var(--max-w);
   margin: 0 auto;
@@ -106,86 +104,88 @@ button {
 
 .eyebrow {
   display: block;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.15em;
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--amber);
   margin-bottom: 0.5rem;
 }
 
 .section-title {
-  font-size: clamp(1.8rem, 4vw, 2.6rem);
-  font-weight: 800;
-  line-height: 1.15;
-  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: clamp(1.5rem, 4vw, 2.25rem);
+  font-weight: 400;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: var(--green);
   margin-bottom: 1rem;
 }
 
-/* Teal → violet gradient text. Shared by the Projects title and the About
-   headline, so it lives here rather than in either component's stylesheet. */
+/* The highlighted word in a heading. Flat green: no gradient text. */
 .accent-text {
-  background: linear-gradient(120deg, var(--accent), var(--accent-2));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
+  color: var(--green);
 }
 
-/* ─── Shared Button Styles ───────────────────────────────────── */
+/* ─── Buttons ────────────────────────────────────────────────────
+   Square, bordered, with a hard offset shadow. Pressing one pushes it into
+   its shadow. */
 .btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem 1.6rem;
-  border-radius: 6px;
-  font-size: 0.95rem;
-  font-weight: 600;
-  transition: transform var(--ease), box-shadow var(--ease), background var(--ease);
+  gap: 0.6rem;
+  padding: 0.7rem 1.2rem;
+  border: var(--border-w) solid var(--green);
+  font-family: var(--font-ui);
+  font-size: 0.875rem;
+  line-height: 1.2;
+  text-transform: uppercase;
+  box-shadow: var(--shadow-pixel-sm);
+  transition: transform var(--ease), box-shadow var(--ease);
+}
+
+.btn:hover {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--border-dim);
+}
+
+.btn:active {
+  transform: translate(4px, 4px);
+  box-shadow: none;
 }
 
 .btn-primary {
-  background: var(--accent);
-  color: #0a0918;
-}
-
-.btn-primary:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 24px rgba(45, 226, 182, 0.35);
+  background: var(--green);
+  color: var(--bg);
 }
 
 .btn-outline {
-  border: 1.5px solid var(--accent);
-  color: var(--accent);
+  background: var(--bg);
+  color: var(--green);
 }
 
-.btn-outline:hover {
-  background: rgba(45, 226, 182, 0.1);
-  transform: translateY(-2px);
-}
-
-/* ─── Shared Tag/Pill ────────────────────────────────────────── */
+/* ─── Tag ───────────────────────────────────────────────────── */
 .tag {
   display: inline-flex;
   align-items: center;
-  padding: 0.25rem 0.75rem;
-  border-radius: 20px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  background: rgba(124, 111, 247, 0.15);
-  color: #b7aef8;
-  border: 1px solid rgba(124, 111, 247, 0.25);
+  padding: 0.2rem 0.6rem;
+  font-size: 0.8125rem;
+  background: var(--inset);
+  color: var(--text);
+  border: 2px solid var(--border-mid);
 }
 
 /* ─── Reduced motion (site-wide) ─────────────────────────────────
    Visitors who ask their OS for reduced motion get instant jumps instead of
-   smooth scrolling, and every CSS animation and transition finishes
-   immediately. This covers components without their own rule (the chat
-   widget, the contact form). The starfield, typing text and back-to-top
-   button handle it in JS via usePrefersReducedMotion. */
+   smooth scrolling, no scanlines, and every CSS animation and transition
+   finishes immediately. This covers components without their own rule. */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  body {
+    background: var(--bg);
   }
 
   *, *::before, *::after {

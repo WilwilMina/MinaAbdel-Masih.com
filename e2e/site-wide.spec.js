@@ -25,8 +25,10 @@ test('R1/R2: icons are self-hosted and render their glyphs', async ({ page, base
 
   await page.goto('/')
 
-  // One solid and one brands icon, both visible in the hero at load.
-  for (const selector of ['#hero i.fa-solid.fa-file-arrow-down', '#hero i.fa-brands.fa-linkedin']) {
+  // One solid and one brands icon, both in the contact panel. The hero has
+  // no icons any more, so the panel is opened to put them on the page.
+  await page.locator('#contact').getByRole('button', { name: 'Contact Me' }).click()
+  for (const selector of ['#contact i.fa-solid.fa-file-arrow-down', '#contact i.fa-brands.fa-linkedin']) {
     const readGlyph = () =>
       page.locator(selector).evaluate((el) => {
         const s = getComputedStyle(el, '::before')
@@ -94,6 +96,26 @@ test.describe('3D skills', () => {
 
     await expect.poll(() => lazy.some((p) => p.includes('SkillsCanvas'))).toBe(true)
     await expect(page.locator('#skills canvas')).toBeAttached({ timeout: 15_000 })
+  })
+})
+
+test.describe('mobile nav', () => {
+  test.use({ viewport: { width: 375, height: 800 } })
+
+  // jsdom cannot apply display: none, so only a real browser can show that
+  // the closed menu's aria-hidden links are also out of the Tab order.
+  test('Tab skips the closed menu links, and Enter on the hamburger puts them next', async ({ page }) => {
+    await page.goto('/')
+    const toggle = page.getByRole('button', { name: 'Toggle navigation menu' })
+
+    await page.locator('#main-nav').getByRole('link', { name: /MINA\.EXE/ }).focus()
+    await page.keyboard.press('Tab')
+    await expect(toggle).toBeFocused()
+
+    await page.keyboard.press('Enter')
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    await page.keyboard.press('Tab')
+    await expect(page.locator('#nav-menu').getByRole('link', { name: 'WORK', exact: true })).toBeFocused()
   })
 })
 
