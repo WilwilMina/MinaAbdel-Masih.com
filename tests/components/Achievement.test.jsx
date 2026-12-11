@@ -1,0 +1,114 @@
+/* Achievement: the banner shown once every project has been explored. It
+   waits until the project modal is closed, links the resume from the profile
+   (data/bio.js, swapped for the fixture to prove it is read, not typed in),
+   and offers Reset and Close. Confetti is decoration: hidden from screen
+   readers and absent under reduced motion.
+
+   Confetti pieces are found by a class name containing "confetti". */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, render, renderHook, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import Achievement from '../../src/components/Achievement.jsx'
+import { closeProject, openProject, resetProgress, useProgress } from '../../src/lib/progress.js'
+import { axeViolations } from '../helpers/axe.js'
+import { stubMatchMedia } from '../helpers/matchMedia.js'
+
+vi.mock('../../src/data/bio.js', () => import('../fixtures/profile.js'))
+
+const ALL_IDS = [
+  'clarity', 'civic', 'pullup', 'apt',
+  'rooted', 'stress-test', 'stock-intraday', 'ugrep', 'world-cup', 'access-control',
+]
+const TITLE = /ACHIEVEMENT UNLOCKED/
+
+function completeAndClose() {
+  act(() => {
+    ALL_IDS.forEach(openProject)
+    closeProject()
+  })
+}
+
+beforeEach(() => {
+  localStorage.clear()
+  act(() => resetProgress())
+})
+afterEach(() => vi.unstubAllGlobals())
+
+describe('Achievement', () => {
+  // Catches the banner stacking on top of the last project's modal.
+  // The status region must already be on the page before its text arrives,
+  // or screen readers never announce the banner.
+  it('appears, and is announced, only after the bonus unlocks and the open project is closed', () => {
+    render(<Achievement />)
+    const status = screen.getByRole('status')
+    expect(document.body.textContent).toBe('')
+
+    act(() => ALL_IDS.forEach(openProject))
+    expect(document.body.textContent).toBe('')
+
+    act(() => closeProject())
+    expect(screen.getByRole('heading', { name: TITLE })).toBeTruthy()
+    expect(status.textContent).toBe('Achievement unlocked: all 10 projects explored.')
+  })
+
+  it("congratulates the visitor and links the profile's resume in a new tab", () => {
+    render(<Achievement />)
+    completeAndClose()
+
+    expect(screen.getByText(/You['’]ve seen everything\. You now know more than my recruiter does\./)).toBeTruthy()
+    const resume = screen.getByRole('link', { name: /grab my resume/i })
+    expect(resume.getAttribute('href')).toBe('/files/test-resume.pdf')
+    expect(resume.getAttribute('target')).toBe('_blank')
+    expect(resume.getAttribute('rel')).toMatch(/\bnoopener\b/)
+    expect(resume.getAttribute('rel')).toMatch(/\bnoreferrer\b/)
+  })
+
+  it('Reset clears all progress and hides the banner', async () => {
+    const store = renderHook(() => useProgress())
+    render(<Achievement />)
+    completeAndClose()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Reset' }))
+
+    expect(screen.queryByRole('heading', { name: TITLE })).toBeNull()
+    expect(store.result.current.count).toBe(0)
+  })
+
+  it('Close hides the banner and keeps the progress', async () => {
+    const store = renderHook(() => useProgress())
+    render(<Achievement />)
+    completeAndClose()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+    expect(screen.queryByRole('heading', { name: TITLE })).toBeNull()
+    expect(store.result.current.count).toBe(10)
+  })
+
+  it('keeps the confetti hidden from screen readers', () => {
+    stubMatchMedia({ reducedMotion: false })
+    render(<Achievement />)
+    completeAndClose()
+
+    const confetti = [...document.body.querySelectorAll('[class*="confetti"]')]
+    expect(confetti.length).toBeGreaterThan(0)
+    expect(confetti.filter((el) => !el.closest('[aria-hidden="true"]'))).toEqual([])
+  })
+
+  it('renders no confetti when the visitor prefers reduced motion', () => {
+    stubMatchMedia({ reducedMotion: true })
+    render(<Achievement />)
+    completeAndClose()
+
+    expect(screen.getByRole('heading', { name: TITLE })).toBeTruthy()
+    expect(document.body.querySelectorAll('[class*="confetti"]')).toHaveLength(0)
+  })
+
+  it('has no axe violations while shown', async () => {
+    render(<Achievement />)
+    completeAndClose()
+
+    // document.body, not the render container, in case the banner is portalled.
+    expect(await axeViolations(document.body)).toEqual([])
+  })
+})

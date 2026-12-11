@@ -119,22 +119,22 @@ test.describe('mobile nav', () => {
   })
 })
 
-test('keyboard focus on the first featured project reveals its overlay button', async ({ page }) => {
+// jsdom has no real showModal(), focus return or Escape handling; only a
+// browser can show the dialog opening, counting, and handing focus back.
+test('Enter on the first featured card opens its project and counts it; Escape closes it and returns focus', async ({ page }) => {
   await page.goto('/')
 
-  const media = page.locator('#projects .project-media').first()
-  const overlay = media.locator('.project-overlay')
-  const link = media.getByRole('link')
-  await expect(overlay).toHaveCSS('opacity', '0')
+  const card = page.locator('#projects article').first().getByRole('button')
+  const dialog = page.locator('dialog')
 
-  // Arrive by keyboard: step back out of the link, then Tab into it.
-  await link.focus()
-  await page.keyboard.press('Shift+Tab')
-  await expect(link).not.toBeFocused()
-  await page.keyboard.press('Tab')
-  await expect(link).toBeFocused()
+  await card.focus()
+  await page.keyboard.press('Enter')
+  await expect(dialog).toBeVisible()
+  await expect(page.locator('#main-nav')).toContainText('1 / 10')
 
-  await expect(overlay).toHaveCSS('opacity', '1')
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(card).toBeFocused()
 })
 
 test('the contact panel opens from "Contact Me" and its fields have visible labels', async ({ page }) => {

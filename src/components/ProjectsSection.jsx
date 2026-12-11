@@ -1,45 +1,38 @@
 /*
-  ProjectsSection — two tiers, both driven by data/projects.js:
-    Tier 1 (featured): large alternating image/content rows, each rendered via
-      <FeaturedProject /> (its overlay button and repo logic live there).
-    Tier 2 (other): compact card grid rendered via <ProjectCard />.
-  No props.
-  Section + Tier 1 styles live in Projects.css; card styles in ProjectCard.css.
+  ProjectsSection — the Projects section, driven by data/projects.js:
+    four featured cards in a 2 x 2 grid (<QuestCard />), then
+    six side quests as a two-column list (<SideQuest />).
+  Every card and row opens the same detail window, <ProjectModal />, which
+  is mounted once in App.jsx rather than here.
+  No props. Section layout lives in Projects.css.
 */
-import { tier1, tier2 } from '../data/projects.js'
-import FeaturedProject from './FeaturedProject.jsx'
-import ProjectCard from './ProjectCard.jsx'
+import { featured, sideQuests } from '../data/projects.js'
+import QuestCard from './QuestCard.jsx'
+import SideQuest from './SideQuest.jsx'
 import './Projects.css'
 
 function ProjectsSection() {
   return (
     <section id="projects" className="section-frosted">
       <div className="section-inner">
-        <div className="projects-intro">
-          <span className="eyebrow">My Work</span>
-          <h2 className="section-title">
-            Featured <span className="accent-text">Projects</span>
-          </h2>
-          <p className="projects-subtitle">
-            Things I've built, roughly in order of how much caffeine they required.
-          </p>
-        </div>
+        <header className="projects-head">
+          <span className="eyebrow">LEVEL SELECT</span>
+          <h2 className="section-title">PROJECTS</h2>
+          <p className="projects-hint">Open a project to see the details.</p>
+        </header>
 
-        {/* Tier 1 — featured alternating layout */}
-        {tier1.map((project) => (
-          <FeaturedProject key={project.id} project={project} />
-        ))}
-
-        {/* Tier 2 — other projects card grid */}
-        <div className="tier2-intro">
-          <h3 className="tier2-heading">Other Projects</h3>
-        </div>
-
-        <div className="project-grid">
-          {tier2.map((project) => (
-            <ProjectCard key={project.id} project={project} />
+        <div className="quest-grid">
+          {featured.map((project) => (
+            <QuestCard key={project.id} project={project} />
           ))}
         </div>
+
+        <h3 className="side-quests-title">SIDE QUESTS</h3>
+        <ul className="side-quests">
+          {sideQuests.map((project) => (
+            <SideQuest key={project.id} project={project} />
+          ))}
+        </ul>
       </div>
     </section>
   )

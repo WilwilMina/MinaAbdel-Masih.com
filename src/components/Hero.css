@@ -5,7 +5,7 @@
    ───────────────────────────────────────────────────────────── */
 
 #hero {
-  padding-top: var(--nav-h);
+  padding-top: var(--header-h);
 }
 
 .hero-content {

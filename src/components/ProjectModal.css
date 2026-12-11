@@ -1,0 +1,138 @@
+/* ─── ProjectModal ────────────────────────────────────────────
+   The project detail window, a native <dialog>. The browser handles the
+   focus trap, the Escape key and handing focus back to the card.
+   ───────────────────────────────────────────────────────────── */
+
+/* The page behind must not scroll while the window is open. */
+html:has(.project-modal[open]) {
+  overflow: hidden;
+}
+
+.project-modal {
+  width: min(720px, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  background: var(--surface);
+  color: var(--text);
+  border: var(--border-w) solid var(--green);
+  box-shadow: 8px 8px 0 var(--border-dim);
+  overflow: hidden;
+}
+
+.project-modal::backdrop {
+  background: rgba(10, 13, 11, 0.85);
+}
+
+/* The content scrolls, not the dialog, so a click on the scrollbar is a
+   click inside the window and never counts as the backdrop. */
+.project-modal-inner {
+  max-height: calc(100dvh - 2rem - 2 * var(--border-w));
+  padding: 1.5rem 1.5rem 1.75rem;
+  overflow-y: auto;
+}
+
+/* ─── Title bar ─────────────────────────────────────────────── */
+.project-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  padding-bottom: 1rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 2px dashed var(--border-mid);
+}
+
+.project-modal-kicker {
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  line-height: 1.6;
+  color: var(--amber);
+  margin-bottom: 0.4rem;
+}
+
+.project-modal-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 7vw, 3rem);
+  font-weight: 400;
+  line-height: 0.95;
+  color: var(--green);
+}
+
+.project-modal-close {
+  flex: none;
+  padding: 0.5rem 0.7rem;
+  background: var(--bg);
+  border: 2px solid var(--border-mid);
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.project-modal-close:hover {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+/* ─── Sections ──────────────────────────────────────────────── */
+.project-modal-section {
+  margin-bottom: 1.25rem;
+}
+
+.project-modal-section h3 {
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 0.35rem;
+}
+
+.project-modal-section p {
+  line-height: 1.65;
+}
+
+/* The dev note is a quote from Mina, set apart like a comment in code. */
+.project-modal-note p {
+  padding: 0.6rem 0.9rem;
+  background: var(--inset);
+  border-left: var(--border-w) solid var(--amber);
+}
+
+/* Bullets drawn as small squares, to match the pixel look. */
+.project-modal-built li {
+  position: relative;
+  padding-left: 1.25rem;
+  line-height: 1.65;
+}
+
+.project-modal-built li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.6em;
+  width: 6px;
+  height: 6px;
+  background: var(--green);
+}
+
+.project-modal-stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.project-modal-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+@media (max-width: 600px) {
+  .project-modal-inner {
+    padding: 1.1rem 1rem 1.5rem;
+  }
+}

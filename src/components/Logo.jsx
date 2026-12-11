@@ -5,6 +5,7 @@
   (the MINA.EXE wordmark in the nav) carries the name for screen readers.
   Props: `className` (optional) to size or place it; defaults to the nav size.
 */
+import { toRects } from '../lib/pixels.js'
 import './Logo.css'
 
 // X is a filled pixel.
@@ -31,18 +32,6 @@ const LETTERS = [
   { col: 3, row: 4, rows: ['X...X', 'XX.XX', 'X.X.X', 'X...X'] }, // M
   { col: 9, row: 4, rows: ['.X.', 'X.X', 'XXX', 'X.X'] },         // A
 ]
-
-/* Turns rows of pixels into one rectangle per horizontal run, so the SVG
-   carries a few dozen rects instead of one per pixel. */
-function toRects(rows, col = 0, row = 0) {
-  return rows.flatMap((line, y) =>
-    [...line.matchAll(/X+/g)].map((run) => ({
-      x: col + run.index,
-      y: row + y,
-      width: run[0].length,
-    }))
-  )
-}
 
 const MONITOR_RECTS = toRects(MONITOR)
 const LETTER_RECTS = LETTERS.flatMap((letter) => toRects(letter.rows, letter.col, letter.row))

@@ -4,12 +4,14 @@
   - Right: WORK, SKILLS, ABOUT, CONTACT, in the same order as the page.
   - Below 720px the links move into a menu (#nav-menu) opened by the
     hamburger button, which names it through aria-controls.
+  - Under the links sits the scoreboard row (<ScoreHud />).
   - Scroll-spy marks the in-view section's links with aria-current="location".
     While the hero or the quote box is in view no link is marked.
   No props. Menu and scroll-spy state are kept here with hooks.
 */
 import { useEffect, useState } from 'react'
 import Logo from './Logo.jsx'
+import ScoreHud from './ScoreHud.jsx'
 import './Nav.css'
 
 const LINKS = [
@@ -90,6 +92,8 @@ function Nav() {
           <span></span>
         </button>
       </div>
+
+      <ScoreHud />
 
       <div id="nav-menu" className={`nav-menu ${menuOpen ? 'open' : ''}`} aria-hidden={!menuOpen}>
         <ul>{renderLinks(closeMenu)}</ul>

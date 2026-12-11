@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../src/data/projects.js', async (importOriginal) => ({
   ...(await importOriginal()),
-  tier1: [
+  featured: [
     {
       id: 'pub',
       kicker: 'Demo',
@@ -21,7 +21,7 @@ vi.mock('../../src/data/projects.js', async (importOriginal) => ({
       github: 'https://github.com/someone/public-thing',
     },
   ],
-  tier2: [
+  sideQuests: [
     {
       id: 'priv',
       title: 'Private Thing',

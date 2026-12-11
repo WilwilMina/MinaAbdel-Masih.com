@@ -12,7 +12,7 @@
   Written against the raw Node req/res API rather than Vercel's res.json()
   helpers so the same handler runs unmodified under the Vite dev middleware.
 */
-import { tier1, tier2, repoStatus } from '../src/data/projects.js'
+import { featured, sideQuests, repoStatus } from '../src/data/projects.js'
 import { stack, certifications } from '../src/data/skills.js'
 import { bio, experience, notes } from '../src/data/bio.js'
 import { honors, interests } from '../src/data/about.js'
@@ -122,7 +122,7 @@ function userTurnText(message, questions) {
 /* Exported so it can be printed and reviewed — this is the entire context the
    model ever sees about Mina. Nothing is fetched from anywhere else. */
 export function buildSystemPrompt() {
-  const projects = [...tier1, ...tier2]
+  const projects = [...featured, ...sideQuests]
     .map((p) => {
       const status = repoStatus(p)
       const repo =

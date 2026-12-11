@@ -12,9 +12,10 @@
 
 html {
   scroll-behavior: smooth;
-  /* Anchor jumps land below the fixed nav (its height plus its border)
-     instead of underneath it. */
-  scroll-padding-top: calc(var(--nav-h) + var(--border-w));
+  /* Keep the scrollbar's space when the project window locks scrolling. */
+  scrollbar-gutter: stable;
+  /* Anchor jumps land below the fixed header instead of underneath it. */
+  scroll-padding-top: var(--header-h);
 }
 
 body {

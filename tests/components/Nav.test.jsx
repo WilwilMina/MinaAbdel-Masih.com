@@ -1,5 +1,6 @@
 /* R11, R12 — navigation: the MINA.EXE home link, the four section links,
-   scroll-spy and the hamburger menu.
+   scroll-spy, the hamburger menu and the projects-explored scoreboard
+   (ScoreHud has its own file; its axe check runs here, inside the nav).
 
    The scroll-spy uses IntersectionObserver, which jsdom lacks: the stub keeps
    the callback so a test can report a section as in view, and records what
@@ -132,6 +133,15 @@ describe('Nav', () => {
 
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
     expect(menu.getAttribute('aria-hidden')).toBe('true')
+  })
+
+  // Catches the scoreboard being dropped from the nav (it has no other home).
+  it('shows the projects-explored scoreboard inside the nav', () => {
+    render(<Nav />)
+
+    const nav = document.getElementById('main-nav')
+    expect(nav.textContent).toContain('PROJECTS EXPLORED')
+    expect(nav.querySelectorAll('.hud-seg')).toHaveLength(10)
   })
 
   // Checked with the menu open: closed, its links sit under aria-hidden and

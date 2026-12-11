@@ -1,13 +1,15 @@
 /* Runs against the real data files. Pins the corrected profile facts (degree,
-   minor, class rank, job titles, certifications) so a stale line, such as the
-   old AI concentration or Math minor, cannot creep back into the site, the FAQ
-   or the assistant's prompt. Softer AI wording ("focused on AI", "applied AI",
+   minor, class rank, job titles, certifications) and the current project
+   list, so a stale line, such as the old AI concentration, Math minor or a
+   retired project, cannot creep back into the site, the FAQ or the
+   assistant's prompt. Softer AI wording ("focused on AI", "applied AI",
    the IBM AI certifications) is intentionally allowed. */
 import { describe, expect, it } from 'vitest'
 import { bio, experience, notes } from '../../src/data/bio.js'
 import * as about from '../../src/data/about.js'
 import { answers } from '../../src/data/faq.js'
 import { certifications } from '../../src/data/skills.js'
+import { allProjects } from '../../src/data/projects.js'
 import { buildSystemPrompt } from '../../api/chat.js'
 
 // Imported lazily so the rest of this file still runs if hero.js is missing;
@@ -79,6 +81,16 @@ describe('faq answers', () => {
     expect(answers.projects).not.toContain('AI/ML lead')
   })
 
+  // Hand-written, so it does not follow projects.js on its own.
+  it('projects: names the four featured projects', () => {
+    const text = answers.projects.toLowerCase()
+
+    const missing = ['Clarity', 'Honda Civic 3D Explorer', 'Pull-up Form Checker', 'Academic Progress Tracker'].filter(
+      (name) => !text.includes(name.toLowerCase())
+    )
+    expect(missing).toEqual([])
+  })
+
   it('opportunities: names software engineering internships only', () => {
     expect(answers.opportunities).toContain('software engineering internships')
     expect(answers.opportunities).not.toContain('Data Science')
@@ -111,6 +123,8 @@ describe('retired phrases', () => {
     'AI/ML lead',
     'Data Science',
     'Unleashing',
+    'Student Productivity Tool',
+    'Blender',
   ]
 
   // The prompt also carries projects, certifications and hard-coded rule
@@ -122,7 +136,7 @@ describe('retired phrases', () => {
     expect(found).toEqual([])
   })
 
-  it('appear nowhere in bio, about or faq content', () => {
+  it('appear nowhere in bio, about, faq or project content', () => {
     const text = JSON.stringify({
       bio,
       experience,
@@ -133,6 +147,7 @@ describe('retired phrases', () => {
       interests: about.interests,
       photoFacts: about.photoFacts,
       answers,
+      allProjects,
     }).toLowerCase()
 
     const found = RETIRED.filter((p) => text.includes(p.toLowerCase()))
@@ -155,4 +170,6 @@ describe('assistant prompt', () => {
     expect(prompt).toContain('Minor: Business.')
     expect(prompt).toContain('Ranked #1 of 7,793 in his class by GPA.')
   })
+  // That the prompt reads `featured` and `sideQuests` (not the old tier
+  // exports) is pinned in tests/api/chat.test.js.
 })

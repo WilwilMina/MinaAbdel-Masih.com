@@ -39,6 +39,9 @@
   --section-py:    5rem;
   --section-px:    1.5rem;
   --nav-h:         64px;
+  --hud-h:         30px;      /* the scoreboard row under the nav links   */
+  /* Everything fixed to the top: nav, scoreboard, and the border below. */
+  --header-h:      calc(var(--nav-h) + var(--hud-h) + var(--border-w));
 
   /* Motion */
   --ease:          0.12s steps(2, end);

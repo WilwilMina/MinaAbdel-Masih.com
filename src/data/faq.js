@@ -18,7 +18,7 @@ export const questions = [
 
 export const answers = {
   who: "Mina is a Computer Science student at NC State with a Business minor and a 4.0/4.0 GPA, ranked #1 of 7,793 in his class. He builds full-stack systems and AI applications — from Java compliance engines to Spring Boot + React apps to agentic AI backends.",
-  projects: "A few highlights: an Access Control Compliance Engine in Java that parses 262,000+ records; a full-stack Student Productivity Tool with a Spring Boot backend and React frontend; and Rooted, an agentic AI journaling app built at the IBM × NCCU AI Hackathon.",
+  projects: "A few highlights: Clarity, a team hackathon project where city cameras relay a suspect's description to each other in real time; the Honda Civic 3D Explorer, his 2013 Civic modelled part by part in three.js; a Pull-up Form Checker that counts reps and judges range of motion from video; and the Academic Progress Tracker, a Spring Boot and PostgreSQL API with a React dashboard. Earlier work includes Rooted, an AI journaling app built at the IBM × NCCU AI Hackathon.",
   opportunities: "Mina is seeking Summer 2027 software engineering internships — especially roles involving full-stack development, AI, and building products that solve real problems.",
   website: "Yes! Mina built this site with React and Vite, designing the layout and animations himself. He used AI tools to move faster and polish the details — he sees AI as a way to push good projects further.",
 }

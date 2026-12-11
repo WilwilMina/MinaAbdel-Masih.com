@@ -1,4 +1,6 @@
-/* App: the page order inside <main>, and no background particle canvas.
+/* App: the page order inside <main>, where the once-per-page overlays
+   (achievement banner, project modal) sit around it, and no background
+   particle canvas.
 
    Every child component is replaced by an empty marker so this stays fast and
    needs no IntersectionObserver, matchMedia or WebGL stubs. Only the order
@@ -24,6 +26,8 @@ vi.mock('../../src/components/AboutSection.jsx', marker('AboutSection'))
 vi.mock('../../src/components/ContactForm.jsx', marker('ContactForm'))
 vi.mock('../../src/components/Footer.jsx', marker('Footer'))
 vi.mock('../../src/components/ChatWidget.jsx', marker('ChatWidget'))
+vi.mock('../../src/components/Achievement.jsx', marker('Achievement'))
+vi.mock('../../src/components/ProjectModal.jsx', marker('ProjectModal'))
 
 describe('App', () => {
   it('orders the page Hero, quote, Projects, Skills, About, Contact', () => {
@@ -31,6 +35,14 @@ describe('App', () => {
 
     const order = [...container.querySelectorAll('main [data-block]')].map((el) => el.dataset.block)
     expect(order).toEqual(['Hero', 'QuoteBox', 'ProjectsSection', 'SkillsSection', 'AboutSection', 'ContactForm'])
+  })
+
+  // Catches the modal or banner being dropped, mounted twice, or nested in <main>.
+  it('mounts Nav, the achievement banner, main, Footer, ChatWidget and the project modal, in that order', () => {
+    const { container } = render(<App />)
+
+    const top = [...container.children].map((el) => el.dataset.block ?? el.tagName.toLowerCase())
+    expect(top).toEqual(['Nav', 'Achievement', 'main', 'Footer', 'ChatWidget', 'ProjectModal'])
   })
 
   it('no longer draws the particle background canvas', () => {

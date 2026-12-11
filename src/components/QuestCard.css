@@ -1,0 +1,125 @@
+/* ─── QuestCard ───────────────────────────────────────────────
+   A featured project: screenshot on top, then a label row, the title and a
+   short description. The whole card is one click target (the title's button
+   is stretched over it).
+   ───────────────────────────────────────────────────────────── */
+
+.quest-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  border: var(--border-w) solid var(--green);
+  box-shadow: var(--shadow-pixel);
+  transition: transform var(--ease), box-shadow var(--ease);
+}
+
+.quest-card:hover {
+  transform: translate(2px, 2px);
+  box-shadow: 4px 4px 0 var(--border-dim);
+}
+
+/* The ring goes around the whole card, not just the title text, and only
+   for keyboard focus (a mouse click leaves no ring behind). */
+.quest-card:has(.quest-open:focus-visible) {
+  outline: 3px solid var(--amber);
+  outline-offset: 3px;
+}
+
+/* ─── Screenshot area ───────────────────────────────────────── */
+.quest-shot {
+  aspect-ratio: 16 / 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--inset);
+  border-bottom: var(--border-w) solid var(--green);
+  overflow: hidden;
+}
+
+.quest-shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.quest-shot-empty {
+  padding: 1rem;
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  letter-spacing: 0.06em;
+  text-align: center;
+  color: var(--muted);
+}
+
+/* ─── Text ──────────────────────────────────────────────────── */
+.quest-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 1rem 1.1rem 1.2rem;
+}
+
+.quest-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  margin-bottom: 0.5rem;
+}
+
+.quest-category {
+  color: var(--muted);
+}
+
+.quest-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex: none;
+  color: var(--green);
+}
+
+.quest-card--cleared .quest-status {
+  color: var(--amber);
+}
+
+.quest-title {
+  font-family: var(--font-display);
+  font-size: 2.125rem;
+  font-weight: 400;
+  line-height: 1;
+  margin-bottom: 0.6rem;
+}
+
+.quest-open {
+  font: inherit;
+  color: var(--green);
+  text-align: left;
+}
+
+/* Stretch the button over the whole card. */
+.quest-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.quest-open:focus-visible {
+  outline: none; /* the card shows the ring */
+}
+
+.quest-desc {
+  font-size: var(--text-small);
+  line-height: 1.6;
+  margin-bottom: 1rem;
+}
+
+.quest-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: auto;
+}

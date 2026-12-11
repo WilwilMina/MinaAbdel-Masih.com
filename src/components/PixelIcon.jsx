@@ -1,33 +1,38 @@
 /*
-  PixelIcon — small arrow glyphs drawn as pixel rectangles.
-  Used in place of the ▶ and ▼ characters, which phones often swap for
-  colour emoji. Takes the colour of the surrounding text.
-  Props: `name` ('play' or 'down'), `className` (optional).
+  PixelIcon — small glyphs drawn as pixel rectangles.
+  Used in place of characters like ▶ ▼ ★, which phones often swap for colour
+  emoji. Takes the colour of the surrounding text.
+  Props: `name` ('play', 'down' or 'star'), `className` (optional).
   Always decorative: hidden from screen readers.
 */
+import { toRects } from '../lib/pixels.js'
 import './PixelIcon.css'
 
-// Each row is [x, width]; rows are one pixel tall, stacked from the top.
+// X is a filled pixel.
 const SHAPES = {
-  play: { width: 4, rows: [[0, 1], [0, 2], [0, 3], [0, 4], [0, 3], [0, 2], [0, 1]] },
-  down: { width: 7, rows: [[0, 7], [1, 5], [2, 3], [3, 1]] },
+  play: ['X...', 'XX..', 'XXX.', 'XXXX', 'XXX.', 'XX..', 'X...'],
+  down: ['XXXXXXX', '.XXXXX.', '..XXX..', '...X...'],
+  star: ['...X...', '...X...', 'XXXXXXX', '.XXXXX.', '..XXX..', '.XX.XX.', '.X...X.'],
 }
 
 function PixelIcon({ name, className = '' }) {
-  const shape = SHAPES[name]
-  if (!shape) return null
+  const rows = SHAPES[name]
+  if (!rows) return null
+
+  const width = rows[0].length
+  const height = rows.length
 
   return (
     <svg
       className={`pixel-icon ${className}`.trim()}
-      viewBox={`0 0 ${shape.width} ${shape.rows.length}`}
-      style={{ '--icon-ratio': shape.width / shape.rows.length }}
+      viewBox={`0 0 ${width} ${height}`}
+      style={{ '--icon-ratio': width / height }}
       shapeRendering="crispEdges"
       aria-hidden="true"
       focusable="false"
     >
-      {shape.rows.map(([x, width], y) => (
-        <rect key={y} x={x} y={y} width={width} height="1" />
+      {toRects(rows).map((r) => (
+        <rect key={`${r.x}-${r.y}`} x={r.x} y={r.y} width={r.width} height="1" />
       ))}
     </svg>
   )
