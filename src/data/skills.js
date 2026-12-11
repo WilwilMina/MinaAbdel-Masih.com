@@ -42,11 +42,10 @@ export const stack = [
   { icon: 'fa-brands fa-microsoft', label: 'Microsoft Office', texture: '/tech/office.png'          },
 ]
 
-/* All five appear on the resume. Cards are uniform width and wrap centred, so
-   the count doesn't have to divide evenly — 5 lays out as 3 + 2. */
+/* All four appear on the resume. Cards are uniform width and wrap centred, so
+   the count doesn't have to divide evenly. */
 export const certifications = [
   { label: 'ChatGPT Prompt Engineering for Developers'        },
-  { label: 'IBM Unleashing The Power of AI Agents'            },
   { label: 'IBM Generative AI Essentials'                     },
   { label: 'IBM RAG for Enhanced AI Output'                   },
   { label: 'Wells Fargo Software Engineering Job Simulation Certificate' },

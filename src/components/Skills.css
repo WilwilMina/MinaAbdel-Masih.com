@@ -77,7 +77,7 @@
    Uniform width so the row breaks are predictable rather than ragged:
    the section is 1100px wide minus 1.5rem padding either side = 1052px,
    so a 330px basis + 1rem gaps fits exactly three (3x330 + 2x16 = 1022)
-   and the remainder centres underneath — 5 certs lay out as 3 + 2, the
+   and the remainder centres underneath — 4 certs lay out as 3 + 1, the
    same centred-partial-row behaviour the ball grid uses.
    min-height equalises the one- and two-line labels so every card in a
    row is the same height regardless of how its text wraps. */

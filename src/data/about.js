@@ -21,7 +21,8 @@ export const stats = [
   {
     icon: 'fa-solid fa-trophy',
     value: '#1',
-    label: 'CS Rank',
+    label: 'Class Rank',
+    detail: 'of 7,793',
     tint: '124, 111, 247', // --accent-2
   },
   {
@@ -37,7 +38,7 @@ export const stats = [
 export const honors = [
   {
     icon: 'fa-solid fa-star',
-    text: 'GPA 4.0 / #1 CS Rank (among 306 students, 2,205 Engineering)',
+    text: 'GPA 4.0 / Class Rank #1 of 7,793',
   },
   {
     icon: 'fa-solid fa-circle-check',
@@ -70,7 +71,7 @@ export const photoFacts = [
   {
     icon: 'fa-solid fa-laptop-code',
     title: 'CS @ NC State',
-    detail: 'Math Minor, AI Concentration, B.S. CS Expected May 2028',
+    detail: 'B.S. CS, Business Minor, Expected May 2028',
   },
   {
     dot: true,

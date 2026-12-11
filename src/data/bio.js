@@ -13,10 +13,10 @@
 export const bio = {
   name: 'Mina Abdel-Masih',
   school: 'North Carolina State University',
-  degree: 'B.S. Computer Science, Artificial Intelligence concentration',
-  minor: 'Mathematics',
+  degree: 'B.S. Computer Science',
+  minor: 'Business',
   gpa: '4.0 / 4.0',
-  standing: 'Ranked #1 in his Computer Science class',
+  standing: 'Ranked #1 of 7,793 in his class by GPA',
   graduation: 'May 2028',
   location: 'Raleigh, NC',
   seeking: 'Summer 2027 software engineering internships',
@@ -39,7 +39,7 @@ export const bio = {
    `duration` is optional; omit it rather than guess. */
 export const experience = [
   {
-    role: 'Automation Developer Intern',
+    role: 'Freelance Automation Developer',
     org: 'Zaki Technology',
     work: [
       'Built an AI-driven workflow with N8N and the Gemini API that automated a manual data-entry process previously taking 2-3 hours a day.',
@@ -52,7 +52,7 @@ export const experience = [
     duration: '4 years',
     work: [
       'Handled a high-pressure customer-facing pharmacy counter; the source of his composure and communication under pressure.',
-      'Top regional performer for credit card enrollments; Employee of the Month multiple times.',
+      'Enrolled 100-200 customers in the Walgreens credit card program; Employee of the Month multiple times.',
     ],
   },
 ]

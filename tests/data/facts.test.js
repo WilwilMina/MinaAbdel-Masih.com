@@ -1,0 +1,142 @@
+/* Runs against the real data files. Pins the corrected profile facts (degree,
+   minor, class rank, job titles, certifications) so a stale line, such as the
+   old AI concentration or Math minor, cannot creep back into the site, the FAQ
+   or the assistant's prompt. Softer AI wording ("focused on AI", "applied AI",
+   the IBM AI certifications) is intentionally allowed. */
+import { describe, expect, it } from 'vitest'
+import { bio, experience, notes } from '../../src/data/bio.js'
+import * as about from '../../src/data/about.js'
+import { answers } from '../../src/data/faq.js'
+import { certifications } from '../../src/data/skills.js'
+import { buildSystemPrompt } from '../../api/chat.js'
+
+const job = (org) => experience.find((e) => e.org === org)
+
+describe('bio', () => {
+  it('states the degree without a concentration', () => {
+    expect(bio.degree).toBe('B.S. Computer Science')
+  })
+
+  it('states the Business minor', () => {
+    expect(bio.minor).toBe('Business')
+  })
+
+  it('states the class rank with the class size', () => {
+    expect(bio.standing).toBe('Ranked #1 of 7,793 in his class by GPA')
+  })
+})
+
+describe('experience', () => {
+  it('titles the Zaki Technology role as freelance', () => {
+    expect(job('Zaki Technology').role).toBe('Freelance Automation Developer')
+  })
+
+  it('describes the Walgreens enrollments as a count', () => {
+    expect(job('Walgreens').work).toContain(
+      'Enrolled 100-200 customers in the Walgreens credit card program; Employee of the Month multiple times.'
+    )
+  })
+})
+
+describe('about', () => {
+  it('labels the rank stat as class rank out of 7,793', () => {
+    const rank = about.stats.find((s) => s.icon === 'fa-solid fa-trophy')
+    expect(rank).toEqual({
+      icon: 'fa-solid fa-trophy',
+      value: '#1',
+      label: 'Class Rank',
+      detail: 'of 7,793',
+      tint: '124, 111, 247',
+    })
+  })
+
+  it('leads the honours with GPA and class rank', () => {
+    expect(about.honors[0].text).toBe('GPA 4.0 / Class Rank #1 of 7,793')
+  })
+
+  it('gives the degree and minor on the photo card', () => {
+    const fact = about.photoFacts.find((f) => f.title === 'CS @ NC State')
+    expect(fact.detail).toBe('B.S. CS, Business Minor, Expected May 2028')
+  })
+})
+
+describe('faq answers', () => {
+  it('who: mentions the Business minor and the class rank', () => {
+    expect(answers.who).toContain('Business minor')
+    expect(answers.who).toContain('ranked #1 of 7,793 in his class')
+  })
+
+  it('projects: keeps Rooted at IBM × NCCU without the AI/ML lead claim', () => {
+    expect(answers.projects).toContain('Rooted')
+    expect(answers.projects).toContain('IBM × NCCU')
+    expect(answers.projects).not.toContain('AI/ML lead')
+  })
+
+  it('opportunities: names software engineering internships only', () => {
+    expect(answers.opportunities).toContain('software engineering internships')
+    expect(answers.opportunities).not.toContain('Data Science')
+  })
+})
+
+describe('certifications', () => {
+  it('lists exactly the four kept certifications', () => {
+    expect(certifications.map((c) => c.label)).toEqual([
+      'ChatGPT Prompt Engineering for Developers',
+      'IBM Generative AI Essentials',
+      'IBM RAG for Enhanced AI Output',
+      'Wells Fargo Software Engineering Job Simulation Certificate',
+    ])
+  })
+})
+
+describe('retired phrases', () => {
+  const RETIRED = [
+    'AI Concentration',
+    'Artificial Intelligence concentration',
+    'Math Minor',
+    'Mathematics',
+    'among 306',
+    '2,205',
+    'CS Rank',
+    'Computer Science class',
+    'Automation Developer Intern',
+    'Top regional performer',
+    'AI/ML lead',
+    'Data Science',
+    'Unleashing',
+  ]
+
+  // The prompt also carries projects, certifications and hard-coded rule
+  // text that the data scan below never reads.
+  it('appear nowhere in the assistant prompt', () => {
+    const prompt = buildSystemPrompt().toLowerCase()
+
+    const found = RETIRED.filter((p) => prompt.includes(p.toLowerCase()))
+    expect(found).toEqual([])
+  })
+
+  it('appear nowhere in bio, about or faq content', () => {
+    const text = JSON.stringify({
+      bio,
+      experience,
+      notes,
+      lead: about.lead,
+      stats: about.stats,
+      honors: about.honors,
+      interests: about.interests,
+      photoFacts: about.photoFacts,
+      answers,
+    }).toLowerCase()
+
+    const found = RETIRED.filter((p) => text.includes(p.toLowerCase()))
+    expect(found).toEqual([])
+  })
+})
+
+describe('assistant prompt', () => {
+  it('tells the model the corrected minor and class rank', () => {
+    const prompt = buildSystemPrompt()
+    expect(prompt).toContain('Minor: Business.')
+    expect(prompt).toContain('Ranked #1 of 7,793 in his class by GPA.')
+  })
+})
