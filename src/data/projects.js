@@ -20,6 +20,9 @@
      desc        what it is, in plain words
      built       what Mina built, one entry per bullet
      hardPart    the hard part
+     hint        optional (needs `hardPart`): one small line under it, a nudge
+                 towards an easter egg. Shown in the detail window only; the
+                 AI is not told it.
      devNote     an honest one-line status note, in Mina's voice (optional:
                  the Pull-up Form Checker has none, at Mina's request)
      tags        the full stack, listed in the detail window
@@ -64,6 +67,7 @@ export const featured = [
     built: ['Every part modelled in three.js code, with no downloaded models.'],
     hardPart:
       "The engine view animates the R18's real 1-3-4-2 firing order and valve timing, taken from Honda's published specs.",
+    hint: 'The chat knows that number too.',
     devNote: 'Desktop-only for now; mobile controls are next.',
     tags: ['JavaScript', 'three.js', 'Vite'],
     cardTags: ['JavaScript', 'three.js', 'Vite'],

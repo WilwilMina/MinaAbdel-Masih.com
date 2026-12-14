@@ -48,9 +48,13 @@ export function runSecretCommand(input, cwd, explored = []) {
   const text = String(input).trim()
   if (!text) return { output: '' }
 
-  const name = text.split(/\s+/)[0].toLowerCase()
+  const words = text.toLowerCase().split(/\s+/)
+  const name = words[0]
   if (name === 'sudo') return { output: 'You are already root in here.' }
-  if (text.toLowerCase() === name && Object.hasOwn(OWN, name)) return OWN[name](cwd)
+  // Flags are ignored, as the chat's commands ignore them: "whoami -a" must
+  // still answer root here, not fall through to the chat's "guest".
+  const onItsOwn = words.slice(1).every((word) => word.startsWith('-'))
+  if (onItsOwn && Object.hasOwn(OWN, name)) return OWN[name](cwd)
 
   // The help advertises "ls projects", so it works from inside the projects
   // folder too, where a plain shell would find no folder of that name.

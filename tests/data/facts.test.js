@@ -237,3 +237,26 @@ describe('assistant prompt', () => {
     expect(missing).toEqual([])
   })
 })
+
+describe('clues to the easter eggs', () => {
+  // Catches a hint going to the AI: it is a wink in the project window, not
+  // a fact about the project, and the model would repeat it as one.
+  it('keeps every project hint out of what the AI is told', () => {
+    const hints = allProjects.map((p) => p.hint).filter(Boolean)
+    const prompt = buildSystemPrompt()
+
+    expect(hints.length).toBeGreaterThan(0)
+    for (const hint of hints) expect(prompt).not.toContain(hint)
+  })
+
+  // Catches a clue anywhere in the page's data spelling out how to trigger
+  // an easter egg ("type sudo", "type vroom").
+  it('never names sudo or vroom in the data files', () => {
+    const files = readdirSync(new URL('../../src/data/', import.meta.url)).filter((name) => name.endsWith('.js'))
+    const naming = files.filter((name) =>
+      /\bsudo\b|\bvroom\b/i.test(readFileSync(new URL(`../../src/data/${name}`, import.meta.url), 'utf8'))
+    )
+
+    expect(naming).toEqual([])
+  })
+})

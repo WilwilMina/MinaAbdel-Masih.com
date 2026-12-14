@@ -51,7 +51,7 @@ describe('PatchNotes', () => {
 
     const text = itemFor('v2.0').textContent
     expect(text).toContain('v2.0 · Dec 2026')
-    expect(text).toContain('Retro redesign, terminal mode, project achievements.')
+    expect(text).toContain('Retro redesign, terminal mode, project achievements, 2 secrets hidden.')
     expect(text).not.toMatch(/guestbook/i)
   })
 
@@ -63,7 +63,7 @@ describe('PatchNotes', () => {
     render(<PatchNotes />)
 
     const text = itemFor('v2.0').textContent
-    expect(text).toContain('Retro redesign, terminal mode, project achievements, guestbook.')
+    expect(text).toContain('Retro redesign, terminal mode, project achievements, guestbook, 2 secrets hidden.')
     expect(text).not.toContain('[object Object]')
   })
 

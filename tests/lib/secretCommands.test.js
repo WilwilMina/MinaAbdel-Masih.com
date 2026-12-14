@@ -50,6 +50,13 @@ describe('runSecretCommand', () => {
     expect(runSecretCommand('whoami', HOME, []).output).toMatch(/^root/)
   })
 
+  // Catches a flag sending whoami or help to the chat's versions, which say
+  // "guest (no root access)" and "ask a question" inside the root terminal.
+  it('whoami and help ignore flags and still give the terminal\'s own answers', () => {
+    expect(runSecretCommand('whoami -a', HOME, []).output).toMatch(/^root/)
+    expect(runSecretCommand('help -a', HOME, [])).toEqual({ output: SECRET_HELP })
+  })
+
   // Catches the explored list not being passed through (every project [ ]),
   // or the plain one-line listing coming back.
   it('ls projects shows the checklist from the explored ids, and all [ ] by default', () => {

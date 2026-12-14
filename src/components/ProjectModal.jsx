@@ -6,7 +6,8 @@
   keyboard focus inside it, closes it on Escape and hands focus back to
   whatever opened it.
   Sections appear only when the project has that field: side quests have no
-  "What I built", "The hard part" or "Dev note".
+  "What I built", "The hard part" or "Dev note". An optional `hint` shows as
+  a small muted line under the hard part.
   No props.
 */
 import { useLayoutEffect, useRef } from 'react'
@@ -100,6 +101,7 @@ function ProjectModal() {
             <section className="project-modal-section">
               <h3>The hard part</h3>
               <p>{project.hardPart}</p>
+              {project.hint && <p className="project-modal-hint">{project.hint}</p>}
             </section>
           )}
 

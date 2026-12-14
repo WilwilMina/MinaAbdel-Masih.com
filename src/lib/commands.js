@@ -21,6 +21,10 @@
   `cwd` is HOME or PROJECTS. Nothing here touches the network or the page;
   the caller (lib/useChatSession.js) carries out `open`.
 
+  Two lines are deliberate clues to the easter eggs and must stay vague: the
+  help text says not every command is listed, and whoami says the visitor
+  has no root access. Neither names the command that opens the terminal.
+
   Input only counts as a command when it starts with a command word AND has a
   command's shape, so "help me understand his projects" and "open to
   relocating?" still reach the assistant. Command words and paths are not
@@ -46,6 +50,7 @@ pwd          where you are
 whoami       who you are
 clear        clear the screen
 help         this list
+Not every command is listed.
 Or just ask a question in plain words.`
 
 const findProject = (name) => allProjects.find((p) => p.id === name)
@@ -104,7 +109,8 @@ const readFile = {
 const COMMANDS = {
   help: () => ({ output: HELP }),
   pwd: (_, cwd) => ({ output: cwd.replace('~', '/home/mina') }),
-  whoami: () => ({ output: 'guest. Type "cat about.txt" to meet Mina.' }),
+  // "no root access" is a nudge towards the secret terminal (lib/secrets.js).
+  whoami: () => ({ output: 'guest (no root access). Type "cat about.txt" to meet Mina.' }),
   clear: () => ({ output: '', clear: true }),
 
   ls: (arg, cwd, { explored } = {}) => {

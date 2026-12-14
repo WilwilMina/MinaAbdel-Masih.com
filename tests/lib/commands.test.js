@@ -331,6 +331,19 @@ describe('runCommand with { explored }', () => {
   })
 })
 
+describe('clues to the easter eggs', () => {
+  // Catches a clue being dropped (nobody could guess the secret terminal
+  // exists) or turned into the answer (it would stop being a secret).
+  it('help says not every command is listed, and whoami says "no root access"; neither names sudo', () => {
+    const help = runCommand('help', HOME).output
+    const who = runCommand('whoami', HOME).output
+
+    expect(help).toContain('Not every command is listed.')
+    expect(who).toContain('no root access')
+    expect(`${help}\n${who}`).not.toMatch(/sudo|vroom|1342/i)
+  })
+})
+
 describe('COMMAND_NAMES', () => {
   // Catches a command missing from the exported list, or "sudo" (the secret
   // trigger) being made a normal command, which would stop it reaching the

@@ -94,6 +94,13 @@ html:has(.project-modal[open]) {
   line-height: 1.65;
 }
 
+/* A quiet aside under the hard part: a clue for the curious. */
+.project-modal-section .project-modal-hint {
+  margin-top: 0.4rem;
+  font-size: var(--text-small);
+  color: var(--muted);
+}
+
 /* The dev note is a quote from Mina, set apart like a comment in code. */
 .project-modal-note p {
   padding: 0.6rem 0.9rem;

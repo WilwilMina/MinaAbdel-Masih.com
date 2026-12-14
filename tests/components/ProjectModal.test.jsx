@@ -11,7 +11,7 @@ import userEvent from '@testing-library/user-event'
 import ProjectModal from '../../src/components/ProjectModal.jsx'
 import { allProjects, projectLinks } from '../../src/data/projects.js'
 import { openProject, resetProgress, useProgress } from '../../src/lib/progress.js'
-import { closeTerminal, openTerminal, useSecrets } from '../../src/lib/secrets.js'
+import { closeTerminal, openTerminal, secretFor, useSecrets } from '../../src/lib/secrets.js'
 import { axeViolations } from '../helpers/axe.js'
 
 const project = (id) => allProjects.find((p) => p.id === id)
@@ -68,6 +68,25 @@ describe('ProjectModal', () => {
     for (const text of [clarity.kicker, clarity.desc, clarity.hardPart, clarity.devNote, ...clarity.tags]) {
       expect(within(dialog).getAllByText(text, { exact: false }).length, text).toBeGreaterThan(0)
     }
+  })
+
+  // Catches the Civic's clue to its easter egg being dropped, spelling out
+  // the answer, or leaking onto projects that have no clue.
+  it("shows the Civic's hint under the hard part, and no hint for a project without one", () => {
+    const civic = project('civic')
+    const { dialog, unmount } = renderOpen('civic')
+
+    const hint = dialog.querySelector('.project-modal-hint')
+    expect(hint.textContent).toBe(civic.hint)
+    expect(hint.textContent).not.toMatch(/type|vroom|1\D?3\D?4\D?2/i)
+    expect(hint.previousElementSibling.textContent).toBe(civic.hardPart)
+    // "That number" must still be on screen just above, and still work.
+    expect(civic.hardPart).toMatch(/1-3-4-2/)
+    expect(secretFor('1-3-4-2')).toBe('civic')
+
+    unmount()
+    act(() => resetProgress())
+    expect(renderOpen('clarity').dialog.querySelector('.project-modal-hint')).toBeNull()
   })
 
   // Catches a link that opens in the same tab or leaks window.opener.

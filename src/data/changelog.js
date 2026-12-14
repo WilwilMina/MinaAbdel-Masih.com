@@ -14,6 +14,9 @@ export const changelog = [
       'terminal mode',
       'project achievements',
       { text: 'guestbook', needs: 'guestbook' },
+      // The one clue every visitor sees that the easter eggs exist. It says
+      // how many, never what they are.
+      '2 secrets hidden',
     ],
   },
   {
