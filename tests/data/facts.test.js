@@ -170,6 +170,16 @@ describe('assistant prompt', () => {
     expect(prompt).toContain('Minor: Business.')
     expect(prompt).toContain('Ranked #1 of 7,793 in his class by GPA.')
   })
+
+  // Catches the SKILLS section reading only part of skills.js, so a visitor
+  // asking about FastAPI or PostgreSQL hears that Mina has never used them.
+  // Scoped to that section: projects and rule 4 already name some of these.
+  it('lists stack skills and "Also used" tools in the SKILLS section', () => {
+    const section = buildSystemPrompt().split('\nSKILLS\n')[1]?.split('\n\n')[0] ?? ''
+
+    const missing = ['Spring Boot', 'three.js', 'FastAPI', 'PostgreSQL'].filter((s) => !section.includes(s))
+    expect(missing).toEqual([])
+  })
   // That the prompt reads `featured` and `sideQuests` (not the old tier
   // exports) is pinned in tests/api/chat.test.js.
 })

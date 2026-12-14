@@ -30,10 +30,11 @@ describe('project list', () => {
   })
 
   // Catches a card that would render a blank label, an empty modal section,
-  // or a card tag missing from the modal's Stack list.
+  // or a card tag missing from the modal's Stack list. The dev note and build
+  // list are optional and pinned per project in the next test.
   it('gives every featured project its card and modal fields, with 3 or 4 card tags taken from its stack', () => {
     for (const p of featured) {
-      for (const field of ['id', 'title', 'category', 'kicker', 'desc', 'hardPart', 'devNote']) {
+      for (const field of ['id', 'title', 'category', 'kicker', 'desc', 'hardPart']) {
         expect(isText(p[field]), `${p.id}.${field}`).toBe(true)
       }
       expect(p.tags.length > 0 && p.tags.every(isText), `${p.id}.tags`).toBe(true)
@@ -44,10 +45,15 @@ describe('project list', () => {
     }
   })
 
-  // The owner wrote a build list for three of the four; pullup has none and
-  // one must not be made up for it.
-  it('has a build list for clarity, civic and apt and none for pullup', () => {
+  // The owner wrote a build list and a dev note for three of the four. Pullup
+  // has neither: no build list was written, and its dev note was removed on
+  // purpose, so neither may be made up or put back.
+  it('has a build list and a dev note for clarity, civic and apt and neither for pullup', () => {
     expect(featured.filter((p) => 'built' in p).map((p) => p.id)).toEqual(['clarity', 'civic', 'apt'])
+    expect(featured.filter((p) => 'devNote' in p).map((p) => p.id)).toEqual(['clarity', 'civic', 'apt'])
+    for (const p of featured.filter((p) => 'devNote' in p)) {
+      expect(isText(p.devNote), `${p.id}.devNote`).toBe(true)
+    }
   })
 
   // Catches invented copy: the owner wrote no hard part, dev note or build
@@ -70,6 +76,7 @@ describe('project list', () => {
     for (const p of allProjects.filter((p) => !p.locked)) {
       expect(p.github, `${p.id}.github`).toMatch(/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/)
       if ('demo' in p) expect(p.demo, `${p.id}.demo`).toMatch(/^https:\/\/\S+$/)
+      if ('video' in p) expect(p.video, `${p.id}.video`).toMatch(/^https:\/\/\S+$/)
       if ('repoLabel' in p) expect(isText(p.repoLabel), `${p.id}.repoLabel`).toBe(true)
     }
   })
@@ -83,10 +90,13 @@ describe('pinned facts', () => {
     expect(built).not.toContain('21 endpoints')
   })
 
-  it('clarity: the repo link is labelled Team repo', () => {
+  it('clarity: links to its Team repo, then its demo video', () => {
     const clarity = byId('clarity')
 
-    expect(projectLinks(clarity)[0]).toEqual({ label: 'Team repo', url: clarity.github })
+    expect(projectLinks(clarity)).toEqual([
+      { label: 'Team repo', url: clarity.github },
+      { label: 'Demo video', url: clarity.video },
+    ])
   })
 
   // civic's live demo is pinned in ProjectModal.test.jsx, which opens civic
@@ -106,6 +116,7 @@ describe('pinned facts', () => {
 describe('projectLinks', () => {
   const GH = 'https://github.com/someone/thing'
   const DEMO = 'https://thing.example'
+  const VIDEO = 'https://video.example/watch'
 
   it.each([
     { name: 'a plain public repo gets one GitHub link', project: { github: GH }, want: [{ label: 'GitHub', url: GH }] },
@@ -115,6 +126,15 @@ describe('projectLinks', () => {
       want: [
         { label: 'Team repo', url: GH },
         { label: 'Live demo', url: DEMO },
+      ],
+    },
+    {
+      name: 'a demo video comes last, after the repo and live demo',
+      project: { github: GH, demo: DEMO, video: VIDEO },
+      want: [
+        { label: 'GitHub', url: GH },
+        { label: 'Live demo', url: DEMO },
+        { label: 'Demo video', url: VIDEO },
       ],
     },
     { name: 'a locked project gets no links, even with a repo and demo', project: { locked: true, github: GH, demo: DEMO }, want: [] },

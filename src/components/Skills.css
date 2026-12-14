@@ -1,46 +1,29 @@
 /* ─── Skills ──────────────────────────────────────────────────
-   Centered layout, three categories. Pills use --surface with a
-   faint border + teal icon; border brightens and pill lifts on hover.
-   Each category label has a thin divider line beneath it.
-   Cert cards are wider and heavier than the pills.
+   The heading, the orbs (or pills, on phones and under reduced motion), then
+   two quiet text lines: other tools used, and certifications.
    ───────────────────────────────────────────────────────────── */
 
-#skills {
-  /* Clear section — the starfield shows through fully here, alternating
-     with the frosted About/Projects panels above and below. */
-  background: transparent;
+.skills-head {
+  margin-bottom: 2rem;
 }
 
-.skills-inner {
-  text-align: center;
+.skills-head .section-title {
+  margin-bottom: 0.5rem;
 }
 
-.skills-subtitle {
-  max-width: 520px;
-  margin: 0.5rem auto 2.5rem;
+.skills-hint {
   color: var(--muted);
-  font-size: 1rem;
 }
 
-/* ─── Category group ────────────────────────────────────────── */
-.skills-category {
-  margin-top: 3rem;
+/* ─── Orbs / pills ──────────────────────────────────────────── */
+.skills-orbs {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  margin-bottom: 3rem;
 }
 
-.skills-category-label {
-  display: inline-block;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--muted);
-  margin-bottom: 1.5rem;
-  padding-bottom: 0.6rem;
-  /* Thin divider under each label */
-  border-bottom: 1px solid var(--border);
-}
-
-/* ─── Pills ─────────────────────────────────────────────────── */
 .skills-grid {
   display: flex;
   flex-wrap: wrap;
@@ -52,68 +35,58 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.6rem 1.1rem;
-  border-radius: 10px;
-  font-size: 0.9rem;
-  font-weight: 500;
+  padding: 0.55rem 0.9rem;
+  font-size: var(--text-small);
   color: var(--text);
-  background: var(--bg);
-  border: 1px solid var(--border);
-  transition: border-color var(--ease), transform var(--ease), box-shadow var(--ease);
+  background: var(--surface);
+  border: 2px solid var(--border-mid);
 }
 
 .skill-pill i {
-  color: var(--accent);
+  color: var(--green);
   font-size: 1rem;
 }
 
-.skill-pill:hover {
-  border-color: var(--accent);
-  transform: translateY(-3px);
-  box-shadow: 0 8px 20px rgba(45, 226, 182, 0.12);
+/* ─── Text lines: "Also used" and "Certifications" ──────────────
+   A small label, then the items run together as one line of text with a
+   separator between them. */
+.skills-line {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  gap: 0.25rem 1rem;
+  padding: 0.9rem 0;
+  border-top: 2px dashed var(--border-dim);
 }
 
-/* ─── Certification cards ───────────────────────────────────────
-   Uniform width so the row breaks are predictable rather than ragged:
-   the section is 1100px wide minus 1.5rem padding either side = 1052px,
-   so a 330px basis + 1rem gaps fits exactly three (3x330 + 2x16 = 1022)
-   and the remainder centres underneath — 4 certs lay out as 3 + 1, the
-   same centred-partial-row behaviour the ball grid uses.
-   min-height equalises the one- and two-line labels so every card in a
-   row is the same height regardless of how its text wraps. */
-.cert-cards {
+.skills-line-label {
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  font-weight: 400;
+  line-height: 1.9;
+  text-transform: uppercase;
+  color: var(--green);
+}
+
+.skills-line-list {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  align-items: stretch;
-  gap: 1rem;
+  font-size: var(--text-small);
+  line-height: 1.6;
+  color: var(--muted);
 }
 
-.cert-card {
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
-  text-align: left;
-  /* Shrinks below 330px on narrow screens, never grows past it. */
-  flex: 0 1 330px;
-  min-height: 5.25rem;
-  padding: 1.1rem 1.4rem;
-  border-radius: 14px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  font-size: 0.95rem;
-  font-weight: 500;
-  color: var(--text);
-  transition: border-color var(--ease), transform var(--ease);
+/* The separator belongs to the item before it, so a wrapped line never
+   starts with one. */
+.skills-line-list li:not(:last-child)::after {
+  content: '·';
+  /* Where supported, give the dot empty alt text so screen readers skip it. */
+  content: '·' / '';
+  margin: 0 0.6rem;
+  color: var(--border-mid);
 }
 
-.cert-card i {
-  color: var(--accent-2);
-  font-size: 1.5rem;
-  flex-shrink: 0;
-}
-
-.cert-card:hover {
-  border-color: var(--accent-2);
-  transform: translateY(-3px);
+@media (max-width: 600px) {
+  .skills-line {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

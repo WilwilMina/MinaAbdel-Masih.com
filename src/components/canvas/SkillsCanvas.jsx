@@ -1,6 +1,7 @@
 /*
   SkillsCanvas — a single WebGL canvas holding every skill ball.
-  Props: items ([{ label, texture }]), columns (number, default 4).
+  Props: items ([{ label, texture, short? }]), columns (number, default 4).
+  Ball and light colours are read from the site's CSS variables.
 
   Deliberately ONE <Canvas> for all balls. Giving each ball its own canvas —
   the common tutorial pattern — burns one WebGL context apiece; browsers cap
@@ -22,12 +23,26 @@ import Ball from './Ball.jsx'
 import './SkillsCanvas.css'
 
 const ZOOM = 45      // pixels per world unit
+
 const GAP_X = 3.6    // world units between ball centres
 const GAP_Y = 3.9
 
+/* The scene's colours come from the site's CSS variables (tokens.css), read
+   once when the canvas mounts, so the orbs follow the palette. three.js needs
+   real colour values, not var() references. */
+function readPalette() {
+  const css = getComputedStyle(document.documentElement)
+  const token = (name) => css.getPropertyValue(name).trim()
+  return {
+    ball: token('--text') || '#d4eedb',
+    rim: token('--green') || '#8df5a6',
+    rimWarm: token('--amber') || '#f5d36b',
+  }
+}
 function SkillsCanvas({ items, columns = 4 }) {
   const wrapRef = useRef(null)
   const [active, setActive] = useState(false)
+  const [palette] = useState(readPalette)
 
   // Only render frames while the balls are actually on screen.
   useEffect(() => {
@@ -53,6 +68,14 @@ function SkillsCanvas({ items, columns = 4 }) {
         maxWidth: `${columns * GAP_X * ZOOM}px`,
       }}
     >
+      {/* The skill names for screen readers: full names, available before the
+          logos load. The labels drawn under the orbs are hidden from them. */}
+      <ul className="visually-hidden">
+        {items.map((item) => (
+          <li key={item.label}>{item.label}</li>
+        ))}
+      </ul>
+
       {/* `flat` disables R3F's default ACES filmic tone mapping, which was
           desaturating every logo decal — pale marks suffered most. */}
       <Canvas
@@ -66,9 +89,10 @@ function SkillsCanvas({ items, columns = 4 }) {
         <Suspense fallback={null}>
           <ambientLight intensity={0.85} />
           <directionalLight position={[5, 6, 8]} intensity={2.1} />
-          {/* Palette rim lights so the white facets still read as this site. */}
-          <pointLight position={[-6, 2, 5]} intensity={1.1} decay={0} color="#2de2b6" />
-          <pointLight position={[6, -4, 4]} intensity={0.9} decay={0} color="#7c6ff7" />
+          {/* Rim lights in the site's green and amber, so the pale facets pick
+              up the palette instead of reading as plain white. */}
+          <pointLight position={[-6, 2, 5]} intensity={1.2} decay={0} color={palette.rim} />
+          <pointLight position={[6, -4, 4]} intensity={0.7} decay={0} color={palette.rimWarm} />
 
           {items.map((item, i) => {
             const col = i % columns
@@ -78,8 +102,9 @@ function SkillsCanvas({ items, columns = 4 }) {
             return (
               <Ball
                 key={item.label}
-                label={item.label}
+                label={item.short ?? item.label}
                 texture={item.texture}
+                color={palette.ball}
                 position={[
                   (col - (inRow - 1) / 2) * GAP_X,
                   ((rows - 1) / 2 - row) * GAP_Y,

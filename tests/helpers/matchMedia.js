@@ -3,10 +3,15 @@
    stubMatchMedia({ reducedMotion }) installs it with vi.stubGlobal and returns
    a controller. Undo it with vi.unstubAllGlobals() in afterEach.
 
-   Only the reduced-motion queries answer: "(prefers-reduced-motion: reduce)"
+   The reduced-motion queries answer: "(prefers-reduced-motion: reduce)"
    matches when reducedMotion is true, "(prefers-reduced-motion: no-preference)"
-   when it is false. Every other query (e.g. min-width) reports false and never
-   changes. Whitespace inside the query is ignored.
+   when it is false. Whitespace inside the query is ignored.
+
+   Width queries answer only when a viewport width is given:
+   stubMatchMedia({ width: 800 }) makes "(min-width: 700px)" match and
+   "(min-width: 900px)" not; "(max-width: Npx)" matches when width <= N.
+   Without `width`, every other query (min-width included) reports false and
+   never changes.
 
    setReducedMotion(next) flips the setting the way a visitor would in their OS:
    every live MediaQueryList's `matches` updates, and each one whose answer
@@ -19,7 +24,7 @@ const normalise = (query) => String(query).replace(/\s+/g, '').toLowerCase()
 const REDUCE = '(prefers-reduced-motion:reduce)'
 const NO_PREFERENCE = '(prefers-reduced-motion:no-preference)'
 
-export function stubMatchMedia({ reducedMotion = false } = {}) {
+export function stubMatchMedia({ reducedMotion = false, width } = {}) {
   let reduced = reducedMotion
   const lists = []
 
@@ -27,6 +32,8 @@ export function stubMatchMedia({ reducedMotion = false } = {}) {
     const q = normalise(query)
     if (q === REDUCE) return reduced
     if (q === NO_PREFERENCE) return !reduced
+    const size = typeof width === 'number' && q.match(/^\((min|max)-width:(\d+)px\)$/)
+    if (size) return size[1] === 'min' ? width >= Number(size[2]) : width <= Number(size[2])
     return false
   }
 

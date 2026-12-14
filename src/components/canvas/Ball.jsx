@@ -1,7 +1,8 @@
 /*
   Ball — one faceted icosahedron carrying a technology logo as a surface decal,
   with a small static label underneath.
-  Props: texture (image URL), label (string), position ([x, y, z]).
+  Props: texture (image URL), label (string), position ([x, y, z]),
+  color (the ball's base colour, from the site palette).
 
   Each ball spins on its own: dragging one rotates only that ball, never the
   scene. Pointer move/up are bound to the window so a drag keeps tracking even
@@ -18,7 +19,7 @@ import { Decal, Float, Html, useTexture } from '@react-three/drei'
 const DRAG_SPEED = 0.011
 const EASING = 0.12
 
-function Ball({ texture, label, position }) {
+function Ball({ texture, label, position, color }) {
   const [decal] = useTexture([texture])
   const meshRef = useRef()
   const target = useRef({ x: 0, y: 0 })
@@ -76,7 +77,7 @@ function Ball({ texture, label, position }) {
         >
           <icosahedronGeometry args={[1, 1]} />
           <meshStandardMaterial
-            color="#f6f4ef"
+            color={color}
             roughness={0.42}
             metalness={0.05}
             polygonOffset
@@ -84,7 +85,7 @@ function Ball({ texture, label, position }) {
             flatShading
           />
           {/* Bigger than the ball's "natural" decal size, and self-lit via
-              emissiveMap so a pale logo still reads on an off-white ball
+              emissiveMap so a pale logo still reads on a pale ball
               instead of being dimmed by the scene lighting. */}
           <Decal position={[0, 0, 1]} rotation={[0, 0, 0]} scale={1.22}>
             <meshStandardMaterial
@@ -104,7 +105,7 @@ function Ball({ texture, label, position }) {
       </Float>
 
       <Html center position={[0, -1.75, 0]}>
-        <span className="ball-label">{label}</span>
+        <span className="ball-label" aria-hidden="true">{label}</span>
       </Html>
     </group>
   )

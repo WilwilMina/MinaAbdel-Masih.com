@@ -13,7 +13,7 @@
   helpers so the same handler runs unmodified under the Vite dev middleware.
 */
 import { featured, sideQuests, repoStatus } from '../src/data/projects.js'
-import { stack, certifications } from '../src/data/skills.js'
+import { stack, alsoUsed, certifications } from '../src/data/skills.js'
 import { bio, experience, notes } from '../src/data/bio.js'
 import { honors, interests } from '../src/data/about.js'
 import { MAX_MESSAGE_CHARS, MAX_HISTORY_TURNS } from '../src/data/chatLimits.js'
@@ -164,6 +164,7 @@ ${projects}
 
 SKILLS
 ${stack.map((s) => s.label).join(', ')}
+Also used: ${alsoUsed.join(', ')}
 
 HONORS & ACTIVITIES
 ${honors.map((h) => `- ${h.text}`).join('\n')}

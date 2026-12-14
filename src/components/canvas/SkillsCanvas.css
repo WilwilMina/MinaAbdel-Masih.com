@@ -19,10 +19,8 @@
 .ball-label {
   display: block;
   white-space: nowrap;
-  font-family: var(--font);
-  font-size: 0.8rem;
-  font-weight: 500;
-  letter-spacing: 0.01em;
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
   color: var(--muted);
   user-select: none;
   pointer-events: none;

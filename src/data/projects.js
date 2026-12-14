@@ -16,7 +16,8 @@
      desc        what it is, in plain words
      built       what Mina built, one entry per bullet
      hardPart    the hard part
-     devNote     an honest one-line status note, in Mina's voice
+     devNote     an honest one-line status note, in Mina's voice (optional:
+                 the Pull-up Form Checker has none, at Mina's request)
      tags        the full stack, listed in the detail window
      cardTags    featured only: the three or four tags shown on the card
      screenshot  featured only: null shows a "coming soon" frame. To add a
@@ -24,6 +25,7 @@
                  (WebP, about 1280px wide) and put that path here.
      github      repo URL; `repoLabel` renames the link (default "GitHub")
      demo        live demo URL
+     video       demo video URL
      locked      true for course work whose source stays private */
 
 export const featured = [
@@ -47,6 +49,7 @@ export const featured = [
     screenshot: null,
     github: 'https://github.com/waliviqas/clarity-hackathon-n-r',
     repoLabel: 'Team repo',
+    video: 'https://www.youtube.com/watch?v=VknNMVP4zog',
   },
   {
     id: 'civic',
@@ -72,7 +75,6 @@ export const featured = [
     desc: 'Takes a video of pull-ups, counts the reps, judges each one for full range of motion, and writes out an annotated video and a JSON summary.',
     hardPart:
       'A hysteresis state machine for rep counting, the bar line estimated as a rolling median of wrist height, and head height measured in body-scale units. About 200 tests.',
-    devNote: 'Rep counting works; bad-rep detection is still being calibrated on my own clips.',
     tags: ['Python', 'MediaPipe', 'OpenCV', 'NumPy', 'SciPy', 'pytest'],
     cardTags: ['Python', 'MediaPipe', 'OpenCV', 'pytest'],
     screenshot: null,
@@ -165,7 +167,8 @@ export function repoStatus(project) {
   return { kind: 'unpublished' }
 }
 
-/* The links to show for a project, in order: its repo, then its live demo.
+/* The links to show for a project, in order: its repo, its live demo, then
+   its demo video.
    A private project has none (the detail window points to Contact instead). */
 export function projectLinks(project) {
   if (project.locked) return []
@@ -174,5 +177,6 @@ export function projectLinks(project) {
   const repo = repoStatus(project)
   if (repo.kind === 'public') links.push({ label: project.repoLabel ?? 'GitHub', url: repo.url })
   if (project.demo) links.push({ label: 'Live demo', url: project.demo })
+  if (project.video) links.push({ label: 'Demo video', url: project.video })
   return links
 }

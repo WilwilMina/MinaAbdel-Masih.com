@@ -15,14 +15,19 @@
      entry per target: { target, isIntersecting, intersectionRatio, ... }.
      Like a real browser, the first report after observe() says "not
      intersecting" before the test says "near".
-   - matchMedia is the shared helper (tests/helpers/matchMedia.js) for the
-     reduced-motion queries, wrapped so any "min-width" query matches: a
-     desktop-wide window. */
+   - matchMedia is the shared helper (tests/helpers/matchMedia.js), given a
+     viewport width so the min-width queries answer like a real window.
+
+   The fake canvas prints the labels it was given and exposes `columns` as
+   data-columns: WebGL cannot run here, so what SkillsSection hands the canvas
+   is the observable output. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { stubMatchMedia } from '../helpers/matchMedia.js'
+import { axeViolations } from '../helpers/axe.js'
 
 const chunkRequested = vi.fn()
+const SKILLS_DATA = '../../src/data/skills.js'
 
 /* Registered afresh per test with vi.doMock: a module mocked once with
    vi.mock stays cached across vi.resetModules, so its factory would only
@@ -35,30 +40,33 @@ function mockCanvasChunk({ fails = false } = {}) {
     // in its own "error when mocking a module" message; the cause is this one.
     if (fails) throw new Error('Failed to fetch dynamically imported module')
     return {
-      default: function FakeSkillsCanvas({ items }) {
-        return <div data-testid="skills-canvas">{items.length} balls</div>
+      default: function FakeSkillsCanvas({ items, columns }) {
+        return (
+          <div data-testid="skills-canvas" data-columns={String(columns)}>
+            {items.map((item) => item.label).join(', ')}
+          </div>
+        )
       },
     }
   })
 }
 
+/* A 1440px-wide window; the canvas is allowed unless reducedMotion. */
 function stubDesktop({ reducedMotion }) {
-  stubMatchMedia({ reducedMotion })
-  const base = window.matchMedia
-  const wide = (query) => ({
-    media: query,
-    matches: true,
-    onchange: null,
-    addEventListener() {},
-    removeEventListener() {},
-    addListener() {},
-    removeListener() {},
-    dispatchEvent: () => true,
+  stubMatchMedia({ reducedMotion, width: 1440 })
+}
+
+const pillLabels = (container) =>
+  [...container.querySelectorAll('.skill-pill')].map((pill) => pill.textContent.trim())
+
+/* The <li> texts of the list that follows an <h3>. */
+const listAfter = (heading) => {
+  const list = heading.nextElementSibling
+  expect(list?.tagName, `a <ul> right after "${heading.textContent}"`).toBe('UL')
+  return [...list.children].map((li) => {
+    expect(li.tagName).toBe('LI')
+    return li.textContent.trim()
   })
-  vi.stubGlobal(
-    'matchMedia',
-    vi.fn((query) => (/min-width/i.test(query) ? wide(query) : base(query)))
-  )
 }
 
 function stubIntersectionObserver() {
@@ -95,9 +103,12 @@ function stubIntersectionObserver() {
   }
 }
 
-async function renderFreshSection({ chunkFails = false } = {}) {
+async function renderFreshSection({ chunkFails = false, stack } = {}) {
   vi.resetModules()
   mockCanvasChunk({ fails: chunkFails })
+  if (stack) {
+    vi.doMock(SKILLS_DATA, async (importOriginal) => ({ ...(await importOriginal()), stack }))
+  }
   const { default: SkillsSection } = await import('../../src/components/SkillsSection.jsx')
   const utils = render(<SkillsSection />)
   await act(async () => {}) // let mount effects (matchMedia, observer) run
@@ -111,6 +122,7 @@ const largestMargin = (rootMargin = '') =>
 afterEach(() => {
   chunkRequested.mockClear()
   vi.unstubAllGlobals()
+  vi.doUnmock(SKILLS_DATA) // only the columns test swaps the data in
 })
 
 describe('SkillsSection — loading the 3D canvas', () => {
@@ -179,7 +191,7 @@ describe('SkillsSection — loading the 3D canvas', () => {
         await new Promise((resolve) => setTimeout(resolve, 0))
       })
 
-      expect(screen.getByRole('heading', { name: 'Skills & Tools' })).toBeTruthy()
+      expect(screen.getByRole('heading', { level: 2, name: /SKILLS/ })).toBeTruthy()
       expect(screen.getByRole('heading', { name: 'Certifications' })).toBeTruthy()
       expect(screen.getByText('Java')).toBeTruthy()
       expect(screen.queryByTestId('skills-canvas')).toBeNull()
@@ -209,5 +221,102 @@ describe('SkillsSection — loading the 3D canvas', () => {
 
     await waitFor(() => expect(chunkRequested).toHaveBeenCalledTimes(1))
     expect(await screen.findByTestId('skills-canvas')).toBeTruthy()
+  })
+
+  /* Catches an untextured skill handed to the canvas (a blank orb) or
+     dropped from the page altogether once the canvas is up. */
+  it('hands the canvas the seven skills with logos and keeps Spring Boot and three.js as pills beside it', async () => {
+    stubDesktop({ reducedMotion: false })
+    const io = stubIntersectionObserver()
+    const { container } = await renderFreshSection()
+
+    await act(async () => io.report(true))
+    const canvas = await screen.findByTestId('skills-canvas')
+
+    expect(canvas.textContent).toBe('Java, Python, C, JavaScript / TypeScript, React, Git, Claude Code')
+    expect(pillLabels(container)).toEqual(['Spring Boot', 'three.js'])
+  })
+
+  /* Three logo skills, so the wide answer (ceil(3 / 2) = 2) differs from the
+     fallback (4). Catches a hard-coded 4, or ceil(n / 2) at every width. */
+  it('lays the orbs out in ceil(n / 2) columns from 900px wide and in 4 columns below that', async () => {
+    const stack = ['Alpha', 'Beta', 'Gamma'].map((label) => ({
+      label,
+      icon: 'fa-solid fa-circle',
+      texture: `/tech/${label.toLowerCase()}.png`,
+    }))
+    const columnsAt = async (width) => {
+      stubMatchMedia({ reducedMotion: false, width })
+      const io = stubIntersectionObserver()
+      const { unmount } = await renderFreshSection({ stack })
+      await act(async () => io.report(true))
+      const columns = (await screen.findByTestId('skills-canvas')).getAttribute('data-columns')
+      unmount()
+      return columns
+    }
+
+    expect(await columnsAt(1440)).toBe('2')
+    expect(await columnsAt(800)).toBe('4')
+  })
+})
+
+/* Narrow window (375px): no canvas, everything is a pill. */
+describe('SkillsSection — content', () => {
+  const renderNarrow = () => {
+    stubMatchMedia({ reducedMotion: false, width: 375 })
+    return renderFreshSection()
+  }
+
+  /* Catches the old "Tech Stack" / "Skills & Tools" headings coming back, a
+     removed skill (Microsoft Office, Google Workspace, Eclipse ...) coming
+     back as a pill, a skill going missing, or a pill losing its icon. */
+  it('shows the INVENTORY label, a SKILLS heading and the nine stack skills as pills, in order, each with an icon', async () => {
+    const { container } = await renderNarrow()
+
+    expect(screen.getByText('INVENTORY')).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: /SKILLS/ })).toBeTruthy()
+    expect(screen.queryByText('Tech Stack')).toBeNull()
+    expect(screen.queryByText(/Skills & Tools/)).toBeNull()
+    expect(pillLabels(container)).toEqual([
+      'Java',
+      'Python',
+      'C',
+      'JavaScript / TypeScript',
+      'React',
+      'Spring Boot',
+      'three.js',
+      'Git',
+      'Claude Code',
+    ])
+    const withIcon = [...container.querySelectorAll('.skill-pill')].filter((pill) =>
+      /\bfa-/.test(pill.querySelector('i')?.className ?? '')
+    )
+    expect(withIcon).toHaveLength(9)
+  })
+
+  it('lists the "Also used" tools and the four certifications under their own headings, as plain lists, not cards', async () => {
+    const { container } = await renderNarrow()
+
+    const alsoUsed = screen.getByRole('heading', { level: 3, name: 'Also used' })
+    const certifications = screen.getByRole('heading', { level: 3, name: 'Certifications' })
+
+    expect(listAfter(alsoUsed)).toEqual([
+      'HTML', 'CSS', 'FastAPI', 'PostgreSQL', 'JUnit', 'Docker', 'Jenkins',
+      'Postman', 'n8n', 'GitHub', 'VS Code', 'Eclipse', 'LaTeX',
+    ])
+    expect(listAfter(certifications)).toEqual([
+      'ChatGPT Prompt Engineering for Developers',
+      'IBM Generative AI Essentials',
+      'IBM RAG for Enhanced AI Output',
+      'Wells Fargo Software Engineering Job Simulation Certificate',
+    ])
+    expect(container.querySelector('.cert-card')).toBeNull()
+    expect(container.querySelector('.fa-certificate')).toBeNull()
+  })
+
+  it('has no axe violations', async () => {
+    const { container } = await renderNarrow()
+
+    expect(await axeViolations(container)).toEqual([])
   })
 })
