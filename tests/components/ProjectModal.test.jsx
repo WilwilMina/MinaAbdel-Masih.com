@@ -11,6 +11,7 @@ import userEvent from '@testing-library/user-event'
 import ProjectModal from '../../src/components/ProjectModal.jsx'
 import { allProjects, projectLinks } from '../../src/data/projects.js'
 import { openProject, resetProgress, useProgress } from '../../src/lib/progress.js'
+import { closeTerminal, openTerminal, useSecrets } from '../../src/lib/secrets.js'
 import { axeViolations } from '../helpers/axe.js'
 
 const project = (id) => allProjects.find((p) => p.id === id)
@@ -111,6 +112,24 @@ describe('ProjectModal', () => {
 
     expect(dialog.hasAttribute('open')).toBe(false)
     expect(document.activeElement).toBe(document.getElementById('contact'))
+  })
+
+  // The project may have been opened from the secret terminal, which covers
+  // the whole page. Catches the terminal staying open over Contact, so the
+  // jump the link promises happens out of sight.
+  it('following "Source available on request" also closes the secret terminal', async () => {
+    const secrets = renderHook(() => useSecrets())
+    act(() => openTerminal())
+    try {
+      const { store, dialog } = renderOpen('access-control')
+
+      await userEvent.click(within(dialog).getByRole('link', { name: /Source available on request/ }))
+
+      expect(secrets.result.current.terminalOpen).toBe(false)
+      expect(store.result.current.openId).toBeNull()
+    } finally {
+      act(() => closeTerminal())
+    }
   })
 
   // The button only clears the store; the dialog closing proves the store ->

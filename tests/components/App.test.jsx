@@ -6,7 +6,9 @@
    needs no IntersectionObserver, matchMedia or WebGL stubs. Only the order
    and presence of the sections is under test here; each section has its own
    file. The exceptions are the two easter-egg overlays (SecretTerminal,
-   CivicDriveBy), kept real for the last describe. */
+   CivicDriveBy), kept real for the last describe.
+   VITE_GUESTBOOK_URL is stubbed per test: App may read it to decide
+   whether to mount the guestbook. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen } from '@testing-library/react'
 import App from '../../src/App.jsx'
@@ -26,17 +28,44 @@ vi.mock('../../src/components/ProjectsSection.jsx', marker('ProjectsSection'))
 vi.mock('../../src/components/SkillsSection.jsx', marker('SkillsSection'))
 vi.mock('../../src/components/AboutSection.jsx', marker('AboutSection'))
 vi.mock('../../src/components/ContactForm.jsx', marker('ContactForm'))
+vi.mock('../../src/components/Guestbook.jsx', marker('Guestbook'))
+vi.mock('../../src/components/PatchNotes.jsx', marker('PatchNotes'))
 vi.mock('../../src/components/Footer.jsx', marker('Footer'))
 vi.mock('../../src/components/ChatWidget.jsx', marker('ChatWidget'))
 vi.mock('../../src/components/Achievement.jsx', marker('Achievement'))
 vi.mock('../../src/components/ProjectModal.jsx', marker('ProjectModal'))
 
+const mainOrder = (container) =>
+  [...container.querySelectorAll('main [data-block]')].map((el) => el.dataset.block)
+
 describe('App', () => {
-  it('orders the page Hero, quote, Projects, Skills, About, Contact', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  // With a guestbook address set, Guestbook is on the page whichever way App
+  // decides it (always mounted and hiding itself, or mounted only when set).
+  it('orders the page Hero, quote, Projects, Skills, About, Contact, Guestbook, Patch notes', () => {
+    vi.stubEnv('VITE_GUESTBOOK_URL', 'https://script.google.com/macros/s/TEST/exec')
+
     const { container } = render(<App />)
 
-    const order = [...container.querySelectorAll('main [data-block]')].map((el) => el.dataset.block)
-    expect(order).toEqual(['Hero', 'QuoteBox', 'ProjectsSection', 'SkillsSection', 'AboutSection', 'ContactForm'])
+    expect(mainOrder(container)).toEqual([
+      'Hero', 'QuoteBox', 'ProjectsSection', 'SkillsSection', 'AboutSection', 'ContactForm', 'Guestbook', 'PatchNotes',
+    ])
+  })
+
+  // Catches the patch notes being tied to the guestbook address. Guestbook
+  // is left out of the comparison: with the markers standing in, App may
+  // mount it (it would hide itself) or not.
+  it('still ends main with the patch notes, right after Contact, when no guestbook address is set', () => {
+    vi.stubEnv('VITE_GUESTBOOK_URL', undefined)
+
+    const { container } = render(<App />)
+
+    expect(mainOrder(container).filter((block) => block !== 'Guestbook')).toEqual([
+      'Hero', 'QuoteBox', 'ProjectsSection', 'SkillsSection', 'AboutSection', 'ContactForm', 'PatchNotes',
+    ])
   })
 
   // Catches the modal or banner being dropped, mounted twice, or nested in <main>.

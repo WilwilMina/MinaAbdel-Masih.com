@@ -13,7 +13,7 @@
    The store is module state: the terminal is closed and progress reset
    around every test. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, renderHook, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import SecretTerminal from '../../src/components/SecretTerminal.jsx'
 import { closeTerminal, openTerminal, useSecrets } from '../../src/lib/secrets.js'
@@ -226,6 +226,21 @@ describe('SecretTerminal', () => {
     await user.click(log())
 
     expect(document.activeElement).toBe(input())
+  })
+
+  // A visitor selecting output to copy clicks (and releases) on the screen.
+  // Catches that click stealing focus into the input, which wipes the
+  // selection before it can be copied.
+  it('a click on the screen leaves focus where it is while text is selected', () => {
+    vi.spyOn(window, 'getSelection').mockReturnValue({ toString: () => 'abc' })
+    render(<SecretTerminal />)
+    showTerminal()
+    const exit = screen.getByRole('button', { name: 'Exit to normal site' })
+    act(() => exit.focus())
+
+    fireEvent.click(log())
+
+    expect(document.activeElement).toBe(exit)
   })
 
   // Catches the checklist being read once (when the terminal opened) rather

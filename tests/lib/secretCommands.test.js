@@ -59,6 +59,16 @@ describe('runSecretCommand', () => {
     expect(runSecretCommand('ls projects', HOME).output).toBe(ALL_UNEXPLORED)
   })
 
+  // The help advertises "ls projects" with no folder caveat. Catches it
+  // failing (no "projects" folder inside ~/projects) or falling back to the
+  // plain listing once the visitor has cd'd in, and the trailing slash or
+  // extra spaces a visitor may type.
+  it.each(['ls projects', 'LS  projects/'])('"%s" from inside ~/projects prints the same checklist as from home', (input) => {
+    expect(runSecretCommand(input, PROJECTS, ['clarity']).output).toBe(
+      ALL_UNEXPLORED.replace('[ ] clarity', '[x] clarity')
+    )
+  })
+
   // Catches open not handing the project to the caller, and an unknown name
   // still returning an open action.
   it('open <id> asks to open that project; an unknown name is "not found" with nothing to open', () => {

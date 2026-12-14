@@ -133,6 +133,28 @@ test('the contact fields are visible without any click, each with a visible labe
   }
 })
 
+/* The e2e build has no VITE_GUESTBOOK_URL (nothing in .env.local sets it),
+   so the guestbook must be absent and silent. If one is ever added to
+   .env.local, this test fails on purpose: the build it checks would then
+   ship a live guestbook. Scrolled to the bottom so a guestbook that waits
+   for the viewport would have had its chance to fetch. */
+test('PATCH NOTES shows a v2.0 line; with no guestbook address there is no #guestbook and no request to script.google.com', async ({ page }) => {
+  const scriptHits = []
+  page.on('request', (req) => {
+    if (new URL(req.url()).hostname === 'script.google.com') scriptHits.push(req.url())
+  })
+
+  await page.goto('/', { waitUntil: 'networkidle' })
+  const notes = page.locator('#patch-notes')
+  await notes.scrollIntoViewIfNeeded()
+
+  await expect(notes.getByRole('heading', { level: 2, name: 'PATCH NOTES' })).toBeVisible()
+  await expect(notes.getByRole('listitem').filter({ hasText: 'v2.0' })).toHaveCount(1)
+  await expect(page.locator('#guestbook')).toHaveCount(0)
+  await page.waitForLoadState('networkidle')
+  expect(scriptHits).toEqual([])
+})
+
 test('a canned chat question chosen by keyboard keeps focus while the bot types', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: /open chat/i }).click()

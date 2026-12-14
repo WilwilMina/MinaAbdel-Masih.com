@@ -1,0 +1,153 @@
+/* ─── Guestbook ───────────────────────────────────────────────
+   Two columns: the approved entries on the left, the short form on the
+   right. One column on narrow screens, form last.
+   ───────────────────────────────────────────────────────────── */
+
+.guestbook-head {
+  margin-bottom: 2rem;
+}
+
+.guestbook-head .section-title {
+  margin-bottom: 0.5rem;
+}
+
+.guestbook-hint,
+.guestbook-note {
+  color: var(--muted);
+}
+
+.guestbook-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 3rem;
+  align-items: start;
+}
+
+/* ─── Entries ───────────────────────────────────────────────── */
+.guestbook-list {
+  display: grid;
+  gap: 0;
+  list-style: none;
+}
+
+/* "Show all N entries", under the first few. */
+.guestbook-more {
+  margin-top: 1.25rem;
+}
+
+/* overflow: hidden keeps an entry written with stacked accents from drawing
+   over the entries next to it. */
+.guestbook-entry {
+  padding: 0.9rem 0;
+  border-top: 2px dashed var(--border-dim);
+  overflow: hidden;
+}
+
+/* The entry "Show all" hands focus to. It is not a control, so no ring. */
+.guestbook-entry:focus {
+  outline: none;
+}
+
+.guestbook-entry:last-child {
+  border-bottom: 2px dashed var(--border-dim);
+}
+
+.guestbook-message {
+  color: var(--text);
+  /* A visitor can type one very long word. */
+  overflow-wrap: anywhere;
+  /* Right-to-left characters stay inside the message they were typed in. */
+  unicode-bidi: isolate;
+}
+
+.guestbook-by {
+  margin-top: 0.25rem;
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  color: var(--amber);
+  overflow-wrap: anywhere;
+}
+
+/* ─── Form ──────────────────────────────────────────────────── */
+.guestbook-form {
+  display: grid;
+  gap: 1.1rem;
+}
+
+.guestbook-field {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.guestbook-label {
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  color: var(--green);
+}
+
+.guestbook-form input {
+  width: 100%;
+  padding: 0.7rem 0.8rem;
+  background: var(--bg);
+  border: 2px solid var(--border-mid);
+  border-radius: 0;
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  color: var(--text);
+}
+
+.guestbook-form input:focus-visible {
+  border-color: var(--green);
+}
+
+.guestbook-count {
+  justify-self: end;
+  font-size: var(--text-small);
+  color: var(--muted);
+}
+
+.guestbook-form .btn {
+  justify-self: start;
+}
+
+/* A greyed-out, flat button while the entry is on its way. */
+.guestbook-form .btn:disabled {
+  background: var(--inset);
+  border-color: var(--border-mid);
+  color: var(--muted);
+  box-shadow: none;
+  transform: none;
+  cursor: wait;
+}
+
+/* Off-screen spam trap: real visitors never see or reach it. */
+.guestbook-trap {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.guestbook-status {
+  display: block;
+  min-height: 1.6em;
+  margin-top: 0.9rem;
+  font-size: var(--text-small);
+  color: var(--amber);
+}
+
+/* What happens to an entry, in small print under the form. */
+.guestbook-privacy {
+  margin-top: 0.5rem;
+  font-size: var(--text-small);
+  color: var(--muted);
+}
+
+/* ─── Narrow screens ────────────────────────────────────────── */
+@media (max-width: 760px) {
+  .guestbook-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+  }
+}

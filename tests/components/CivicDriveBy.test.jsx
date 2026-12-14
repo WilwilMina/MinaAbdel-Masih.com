@@ -94,4 +94,19 @@ describe('CivicDriveBy', () => {
     expect(cars(container)).toHaveLength(0)
     expect(container.querySelector('svg')).toBeNull()
   })
+
+  // A skipped drive must be dropped, not queued. Catches a car setting off
+  // by itself, long after the "vroom", when the visitor switches reduced
+  // motion off; and the next real drive-by then not showing.
+  it('a drive skipped under reduced motion does not appear when reduced motion turns off; the next driveBy does', () => {
+    const media = stubMatchMedia({ reducedMotion: true })
+    const { container } = render(<CivicDriveBy />)
+    act(() => secrets.driveBy())
+
+    act(() => media.setReducedMotion(false))
+    expect(cars(container)).toHaveLength(0)
+
+    act(() => secrets.driveBy())
+    expect(cars(container)).toHaveLength(1)
+  })
 })

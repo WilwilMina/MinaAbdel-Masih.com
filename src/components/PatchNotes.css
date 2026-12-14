@@ -1,0 +1,59 @@
+/* ─── PatchNotes ──────────────────────────────────────────────
+   A compact strip just above the footer: a small label, then one line per
+   version. Deliberately quieter than the page's main sections.
+   ───────────────────────────────────────────────────────────── */
+
+.patch-notes-inner {
+  max-width: var(--max-w);
+  margin: 0 auto;
+  padding: 0 var(--section-px) 2.5rem;
+}
+
+/* The dashed rule sits on the title, not the padded box above, so it lines
+   up with the text and with the footer's own dashed rule. */
+.patch-notes-title {
+  padding-top: 2rem;
+  border-top: 2px dashed var(--border-dim);
+}
+
+.patch-notes-title {
+  margin-bottom: 0.9rem;
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  color: var(--amber);
+}
+
+.patch-notes-list {
+  display: grid;
+  gap: 0.5rem;
+  list-style: none;
+}
+
+/* The version in a fixed column so the notes line up under each other. */
+.patch-notes-entry {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: baseline;
+  font-size: var(--text-small);
+}
+
+.patch-notes-version {
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  color: var(--green);
+}
+
+.patch-notes-text {
+  color: var(--muted);
+}
+
+/* Narrow screens: the notes go under the version. */
+@media (max-width: 520px) {
+  .patch-notes-entry {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.15rem;
+  }
+}

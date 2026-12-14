@@ -12,6 +12,8 @@ import ProjectsSection from './components/ProjectsSection.jsx'
 import SkillsSection from './components/SkillsSection.jsx'
 import AboutSection from './components/AboutSection.jsx'
 import ContactForm from './components/ContactForm.jsx'
+import Guestbook from './components/Guestbook.jsx'
+import PatchNotes from './components/PatchNotes.jsx'
 import Footer from './components/Footer.jsx'
 import ChatWidget from './components/ChatWidget.jsx'
 import ProjectModal from './components/ProjectModal.jsx'
@@ -30,6 +32,9 @@ function App() {
         <SkillsSection />
         <AboutSection />
         <ContactForm />
+        {/* Guestbook renders nothing until its address is set in Vercel. */}
+        <Guestbook />
+        <PatchNotes />
       </main>
       <Footer />
       <ChatWidget />
