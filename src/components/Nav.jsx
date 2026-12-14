@@ -5,13 +5,14 @@
   - Right: WORK, SKILLS, ABOUT, CONTACT, in the same order as the page
     (the list lives in data/nav.js; the footer shows it too).
   - Below 720px the links move into a menu (#nav-menu) opened by the
-    hamburger button, which names it through aria-controls.
+    hamburger button, which names it through aria-controls. Escape closes
+    it and returns focus to the button.
   - Under the links sits the scoreboard row (<ScoreHud />).
   - Scroll-spy marks the in-view section's links with aria-current="location".
     While the hero or the quote box is in view no link is marked.
   No props. Menu and scroll-spy state are kept here with hooks.
 */
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Logo from './Logo.jsx'
 import ScoreHud from './ScoreHud.jsx'
 import { sections as LINKS } from '../data/nav.js'
@@ -26,6 +27,7 @@ const SECTION_IDS = ['hero', 'quote', ...LINKS.map((link) => link.href.slice(1))
 function Nav() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [activeId, setActiveId] = useState('hero')
+  const toggleRef = useRef(null)
 
   // Scroll-spy. The rootMargin leaves a thin band just above the middle of
   // the viewport; whichever watched section crosses it becomes the active one.
@@ -45,6 +47,22 @@ function Nav() {
     sections.forEach((section) => observer.observe(section))
     return () => observer.disconnect()
   }, [])
+
+  // Escape closes the open menu. If focus was in the nav it goes back to the
+  // button that opened the menu, so a keyboard user is not left on a link
+  // that just vanished. Focus anywhere else (a form field further down the
+  // page) is left where it is.
+  useEffect(() => {
+    if (!menuOpen) return undefined
+    const onKeyDown = (event) => {
+      if (event.key !== 'Escape') return
+      const inNav = document.getElementById('main-nav')?.contains(document.activeElement)
+      setMenuOpen(false)
+      if (inNav) toggleRef.current?.focus()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [menuOpen])
 
   const closeMenu = () => setMenuOpen(false)
   const clickLogo = (event) => {
@@ -84,6 +102,7 @@ function Nav() {
         <ul className="nav-links">{renderLinks()}</ul>
 
         <button
+          ref={toggleRef}
           type="button"
           className={`nav-toggle ${menuOpen ? 'open' : ''}`}
           aria-label="Toggle navigation menu"

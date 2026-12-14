@@ -4,6 +4,8 @@
    Readers:
      the page       Hero, ContactLinks, Footer and Achievement show the name
                     and the contact fields (email, linkedin, github, resume).
+                    ContactForm names the email when a send fails, and
+                    CrashScreen repeats the name and links if the page breaks.
      the chat       lib/systemPrompt.js builds the AI's instructions from
                     `bio`, `experience` and `notes`. lib/localAnswers.js,
                     lib/commands.js and lib/useChatSession.js answer from
@@ -23,7 +25,7 @@ export const bio = {
   location: 'Raleigh, NC',
   seeking: 'Summer 2027 software engineering internships',
   interests:
-    'Full-stack development, applied AI, and building products that solve real problems.',
+    'Full-stack development, applied AI, real-time systems and 3D in the browser.',
   email: 'minarouma@gmail.com',
   linkedin: 'https://www.linkedin.com/in/mina-abdel-masih-93a443217',
   github: 'https://github.com/WilwilMina',
@@ -42,14 +44,14 @@ export const experience = [
     role: 'Freelance Automation Developer',
     org: 'Zaki Technology',
     work: [
-      'Built an AI-driven workflow with N8N and the Gemini API that automated a manual data-entry process previously taking 2-3 hours a day.',
+      'Built an n8n pipeline with Gmail and the Gemini API that classifies daily insurance loss alerts and logs them to Google Sheets, automating a manual review and data-entry process that took 2-3 hours a day.',
       'Designed a human-in-the-loop email classification and review system, so a person still approves what the automation proposes.',
     ],
   },
   {
     role: 'Pharmacy Customer Service Associate',
     org: 'Walgreens',
-    duration: '4 years',
+    duration: 'October 2022 to present, 4 years',
     work: [
       'Handled a high-pressure customer-facing pharmacy counter; the source of his composure and communication under pressure.',
       'Enrolled 100-200 customers in the Walgreens credit card program; Employee of the Month multiple times.',

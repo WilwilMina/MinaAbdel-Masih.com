@@ -1,0 +1,33 @@
+/* ─── CrashScreen ─────────────────────────────────────────────
+   The fallback page shown if the site fails to render: a narrow column
+   with the name, a sentence and the contact links.
+   ───────────────────────────────────────────────────────────── */
+
+.crash {
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: 4rem 1.5rem;
+}
+
+.crash-name {
+  margin: 0.5rem 0 1rem;
+  font-family: var(--font-display);
+  font-size: 3rem;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--green);
+}
+
+.crash-links {
+  margin: 1rem 0 2rem;
+  list-style: none;
+}
+
+.crash-links a {
+  display: inline-block;
+  min-height: 24px;
+  padding: 0.25rem 0;
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

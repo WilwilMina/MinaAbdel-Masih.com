@@ -34,7 +34,10 @@ function ChatWindow({ session }) {
   const bodyRef = useRef(null)
   const inputRef = useRef(null)
 
-  usePageInert(windowRef, useMediaQuery(FULL_SCREEN))
+  // On a phone the chat covers the whole screen and the page behind it is
+  // switched off, so there it is a true modal and says so.
+  const fullScreen = useMediaQuery(FULL_SCREEN)
+  usePageInert(windowRef, fullScreen)
 
   useEffect(() => {
     windowRef.current?.focus()
@@ -59,7 +62,7 @@ function ChatWindow({ session }) {
     <div
       className="chat-window"
       role="dialog"
-      aria-modal="false"
+      aria-modal={fullScreen ? 'true' : 'false'}
       aria-label="Mina's assistant"
       tabIndex={-1}
       ref={windowRef}
@@ -75,7 +78,9 @@ function ChatWindow({ session }) {
         </button>
       </div>
 
-      <div className="chat-body" ref={bodyRef}>
+      {/* A tab stop, so the conversation can be scrolled with the arrow keys
+          once it is longer than the window. */}
+      <div className="chat-body" ref={bodyRef} tabIndex={0} role="group" aria-label="Conversation">
         <p className="chat-boot" id="chat-hint">Ask a question, or type "help" for commands.</p>
         <div className="chat-log" role="log" aria-live="polite">
           {messages.map((msg) => (
@@ -112,8 +117,9 @@ function ChatWindow({ session }) {
           maxLength={MAX_MESSAGE_CHARS}
           placeholder="Ask about Mina"
           aria-label="Ask a question about Mina"
-          aria-describedby="chat-hint chat-cwd"
+          aria-describedby="chat-hint chat-cwd chat-note"
           autoComplete="off"
+          autoCorrect="off"
           readOnly={waiting}
         />
         <button type="submit" className="chat-send" disabled={waiting || !draft.trim()}>
@@ -121,7 +127,7 @@ function ChatWindow({ session }) {
         </button>
       </form>
 
-      <p className="chat-note">
+      <p className="chat-note" id="chat-note">
         Typed questions are sent to Google's Gemini. Replies may be AI-generated, so check
         anything important with Mina.
       </p>

@@ -72,6 +72,14 @@
   animation: chatBlink 0.9s steps(1, end) infinite;
 }
 
+/* High-contrast mode repaints backgrounds, which would erase the cursor. */
+@media (forced-colors: active) {
+  .chat-cursor {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}
+
 @keyframes chatBlink {
   50% { opacity: 0; }
 }

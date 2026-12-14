@@ -2,7 +2,8 @@
   Hero — the first screen: a "player card" for Mina.
   Renders the label, the name, the intro, a row of stats, three buttons
   (resume, GitHub, LinkedIn) and the "currently" line.
-  Copy comes from data/hero.js and data/now.js; links come from data/bio.js.
+  Copy comes from data/hero.js and data/now.js; the name and the links come
+  from data/bio.js.
   Everything is visible as soon as the page loads; nothing fades in.
   No props.
 */
@@ -13,6 +14,10 @@ import { label, intro, stats } from '../data/hero.js'
 import { now } from '../data/now.js'
 import './Hero.css'
 
+// "Mina" and "Abdel-Masih", from the one place the name is typed.
+const [firstName, ...otherNames] = bio.name.split(' ')
+const lastName = otherNames.join(' ')
+
 function Hero() {
   return (
     <section id="hero">
@@ -22,7 +27,7 @@ function Hero() {
         {/* The span keeps "Abdel-Masih" on one line; the name may only wrap
             at the space. */}
         <h1 className="hero-name">
-          Mina <span className="hero-name-keep">Abdel-Masih</span>
+          {firstName} <span className="hero-name-keep">{lastName}</span>
         </h1>
 
         <p className="hero-intro">{intro}</p>
@@ -31,7 +36,14 @@ function Hero() {
           {stats.map((stat) => (
             <div className="hero-stat" key={stat.label}>
               <dt>{stat.label}</dt>
-              <dd>{stat.value}</dd>
+              {stat.spoken ? (
+                <dd>
+                  <span aria-hidden="true">{stat.value}</span>
+                  <span className="visually-hidden">{stat.spoken}</span>
+                </dd>
+              ) : (
+                <dd>{stat.value}</dd>
+              )}
             </div>
           ))}
         </dl>

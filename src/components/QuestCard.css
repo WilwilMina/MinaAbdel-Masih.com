@@ -14,9 +14,13 @@
   transition: transform var(--ease), box-shadow var(--ease);
 }
 
-.quest-card:hover {
-  transform: translate(2px, 2px);
-  box-shadow: 4px 4px 0 var(--border-dim);
+/* Only where there is a real pointer: on a touch screen a hover style would
+   stay stuck on the card after a tap. */
+@media (hover: hover) {
+  .quest-card:hover {
+    transform: translate(2px, 2px);
+    box-shadow: var(--shadow-pixel-sm);
+  }
 }
 
 /* The ring goes around the whole card, not just the title text, and only
@@ -107,8 +111,12 @@
   inset: 0;
 }
 
-.quest-open:focus-visible {
-  outline: none; /* the card shows the ring */
+/* The card shows the ring (through :has, above). A browser without :has
+   keeps the button's own ring instead of showing none. */
+@supports selector(:has(*)) {
+  .quest-open:focus-visible {
+    outline: none;
+  }
 }
 
 .quest-desc {

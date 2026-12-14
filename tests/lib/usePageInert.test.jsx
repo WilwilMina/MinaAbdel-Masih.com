@@ -1,7 +1,8 @@
 /* usePageInert(ref, active): while `active`, every neighbour of the panel
    is made inert, so a keyboard or screen-reader user cannot land on the page
-   hidden behind a full-screen panel. Pop-up <dialog>s and role="status"
-   regions are left alone, and so is the panel itself.
+   hidden behind a full-screen panel. Pop-up <dialog>s, anything marked
+   data-overlay (the achievement banner) and role="status" regions are left
+   alone, and so is the panel itself.
 
    The harness renders a page of neighbours with the panel among them. The
    panel is its own component so a test can unmount it while the page stays.
@@ -25,6 +26,7 @@ function Page({ active, showPanel = true }) {
       <main data-testid="main" />
       <dialog data-testid="dialog" />
       <div role="status" data-testid="status" />
+      <section data-overlay data-testid="overlay" />
       {showPanel && <Panel active={active} />}
     </>
   )
@@ -49,9 +51,10 @@ describe('usePageInert', () => {
   })
 
   // Catches the filter losing a clause: an inert panel cannot be typed in,
-  // an inert dialog (the project window) cannot be used, and an inert status
-  // region is never read out.
-  it.each(['panel', 'dialog', 'status'])('never makes the %s inert', (testId) => {
+  // an inert dialog (the project window) cannot be used, an inert overlay
+  // (the achievement banner, drawn above the full-screen chat) cannot be
+  // closed, and an inert status region is never read out.
+  it.each(['panel', 'dialog', 'overlay', 'status'])('never makes the %s inert', (testId) => {
     render(<Page active />)
 
     expect(isInert(testId)).toBe(false)

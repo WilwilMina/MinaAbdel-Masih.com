@@ -5,8 +5,9 @@
   covers the whole screen) to close before appearing, and can be reopened
   from the scoreboard's bonus button. A visitor who has found an easter egg
   (lib/secrets.js) gets one more line saying so.
-  Keyboard: the banner takes focus when it appears, Escape closes it, and
-  focus goes back to wherever it was before.
+  Keyboard: the banner takes focus when it appears, Escape closes it (unless
+  the key was pressed inside something else, such as the chat, which has its
+  own use for Escape), and focus goes back to wherever it was before.
   A burst of pixel confetti plays when it appears, except under reduced
   motion, where no confetti is rendered at all.
   Mounted once in App.jsx. Reads the progress and secrets stores and
@@ -67,7 +68,11 @@ function Achievement() {
     // up the page when the banner appears; only a later press may close it.
     const shownAt = performance.now()
     const onKeyDown = (event) => {
-      if (event.key === 'Escape' && event.timeStamp > shownAt) leave(dismissBonus)
+      if (event.key !== 'Escape' || event.timeStamp <= shownAt) return
+      // An Escape pressed inside the chat or a form belongs to that, not to
+      // the banner. Only a press in the banner, or with nothing focused, counts.
+      const here = bannerRef.current?.contains(event.target) || event.target === document.body
+      if (here) leave(dismissBonus)
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
@@ -82,7 +87,15 @@ function Achievement() {
       </div>
 
       {shown && (
-        <section className="achievement" aria-labelledby="achievement-title" ref={bannerRef} tabIndex={-1}>
+        // data-overlay: the banner is drawn above the full-screen chat, so
+        // the chat must not switch it off (see lib/usePageInert.js).
+        <section
+          className="achievement"
+          aria-labelledby="achievement-title"
+          ref={bannerRef}
+          tabIndex={-1}
+          data-overlay
+        >
           <div className="achievement-box">
             {!reducedMotion && (
               <div className="achievement-confetti" aria-hidden="true">

@@ -1,8 +1,10 @@
 /*
   Vite config — `npm run dev`, `npm run build`, `npm run preview`.
   React, plus one small plugin (below) that makes the chat endpoint work on
-  the dev server. Tests have their own config: vitest.config.js.
+  the dev server, and the site's security headers on the preview server.
+  Tests have their own config: vitest.config.js.
 */
+import { readFileSync } from 'node:fs'
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 
@@ -44,9 +46,22 @@ function devApiPlugin(env) {
   }
 }
 
+/*
+  `npm run preview` (and so the Playwright tests, which run against it) sends
+  the same security headers Vercel does, read straight from vercel.json. A
+  change that the Content-Security-Policy would block then fails here, on
+  this computer, instead of on the live site.
+*/
+function siteHeaders() {
+  const { headers = [] } = JSON.parse(readFileSync(new URL('./vercel.json', import.meta.url), 'utf8'))
+  const everyPage = headers.find((block) => block.source === '/(.*)')
+  return Object.fromEntries((everyPage?.headers ?? []).map(({ key, value }) => [key, value]))
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   return {
     plugins: [react(), devApiPlugin(env)],
+    preview: { headers: siteHeaders() },
   }
 })

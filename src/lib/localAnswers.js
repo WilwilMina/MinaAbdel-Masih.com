@@ -11,6 +11,11 @@
   Every answer is built from src/data, so it follows the data files. The
   project nicknames below are the one hand-kept list: add a line when a
   project is added.
+
+  Personal topics (religion, origin, immigration status, health, politics,
+  family, age, salary) are refused before anything else is matched, with one
+  fixed line. It mirrors rule 8 of the AI's instructions
+  (lib/systemPrompt.js), so the offline path is no looser than the AI.
 */
 import { bio, experience } from '../data/bio.js'
 import { interests } from '../data/about.js'
@@ -47,7 +52,30 @@ const SKILL_NAMES = [...stack.map((s) => s.label), ...alsoUsed]
   .map(plain)
   .filter((name) => name.length > 1)
 
-const EMPLOYERS = experience.map((job) => plain(job.org))
+// An employer's full name or just its first word: "Zaki Technology", "Zaki".
+const employerNames = (job) => [plain(job.org), plain(job.org).split(' ')[0]]
+const EMPLOYERS = experience.flatMap(employerNames)
+
+/* Questions the site does not answer, whatever else they mention. The terms
+   are kept narrow on purpose, because this check runs before everything
+   else: "health" alone would refuse a question about Rooted (a mental
+   health journaling app), and "how old" alone one about the 2013 Civic. No
+   religion or nationality is named: the topic words cover them evenly. */
+const PERSONAL = [
+  'religion', 'religious', 'faith',
+  'ethnicity', 'ethnic', 'his race', 'what race', 'nationality', 'national origin', 'born',
+  'where is he from', 'where is mina from',
+  'citizen', 'citizenship', 'visa', 'sponsorship', 'immigration', 'immigrant',
+  'work authorization', 'authorized to work',
+  'his health', 'health condition', 'health issues', 'health problems', 'medical', 'illness',
+  'diagnosis', 'disability', 'disabled',
+  'politics', 'political', 'vote', 'votes',
+  'gender', 'sexuality', 'sexual orientation', 'pregnant',
+  'parents', 'mother', 'father', 'siblings', 'married', 'wife', 'girlfriend', 'dating', 'kids', 'children',
+  'age', 'his age', 'how old is he', 'how old is mina', 'birthday', 'salary',
+]
+export const PERSONAL_REPLY =
+  `That is not something this site covers. I can only answer questions about Mina's work and background as listed here. For anything else, email Mina at ${bio.email}.`
 
 // The data files are written in Mina's voice; the assistant speaks about him.
 const thirdPerson = (text) => text.replace(/\bmy\b/g, 'his').replace(/\bMy\b/g, 'His')
@@ -57,7 +85,7 @@ const describeProject = (p) =>
 
 // Only the job that was named, when one was; otherwise all of them.
 const describeWork = (has) => {
-  const named = experience.filter((job) => has([plain(job.org)]))
+  const named = experience.filter((job) => has(employerNames(job)))
   return (named.length ? named : experience)
     .map((job) => `${job.role} at ${job.org}: ${job.work[0]}`)
     .join(' ')
@@ -101,7 +129,8 @@ const RULES = [
   // "What languages does he speak" is not about code, and the site does not say.
   { terms: ['speak', 'speaks', 'spoken'], answer: () => null },
   {
-    terms: ['skill', 'skills', 'language', 'languages', 'stack', 'technologies', 'tech', 'tools', 'frameworks', 'programming', ...SKILL_NAMES],
+    // The last few stand in for the one-letter "C", which cannot be a term.
+    terms: ['skill', 'skills', 'language', 'languages', 'stack', 'technologies', 'tech', 'tools', 'frameworks', 'programming', ...SKILL_NAMES, 'c language', 'know c', 'knows c', 'write c', 'use c'],
     answer: () =>
       `Mina's main stack: ${list(stack.map((s) => s.label))}. He has also used ${list(alsoUsed)}.`,
   },
@@ -116,7 +145,7 @@ const RULES = [
     answer: () => answers.opportunities,
   },
   {
-    terms: ['currently', 'now', 'lately', 'working on', 'these days'],
+    terms: ['currently', 'right now', 'lately', 'working on', 'these days', 'up to'],
     answer: () =>
       `Right now Mina is building ${thirdPerson(now.building)} and learning ${now.learning} (as of ${now.updated}).`,
   },
@@ -147,6 +176,8 @@ export function localAnswer(text) {
   // whole word or phrase with a simple includes().
   const padded = ` ${plain(text)} `
   const has = (terms) => terms.some((term) => padded.includes(` ${term} `))
+
+  if (has(PERSONAL)) return PERSONAL_REPLY
 
   const project = allProjects.find((p) => has([plain(p.title), ...(NICKNAMES[p.id] || [])]))
   if (project) return describeProject(project)

@@ -6,7 +6,7 @@
 
    Confetti pieces are found by a class name containing "confetti". */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, renderHook, screen } from '@testing-library/react'
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import Achievement from '../../src/components/Achievement.jsx'
 import { closeProject, openProject, resetProgress, useProgress } from '../../src/lib/progress.js'
@@ -110,6 +110,58 @@ describe('Achievement', () => {
 
     // document.body, not the render container, in case the banner is portalled.
     expect(await axeViolations(document.body)).toEqual([])
+  })
+})
+
+/* Escape closes the banner only when it was pressed in the banner or with
+   nothing focused: the chat and the forms have their own use for it. */
+describe('Achievement and the Escape key', () => {
+  const heading = () => screen.queryByRole('heading', { name: TITLE })
+
+  // Catches Escape no longer closing the banner from its own buttons.
+  it('closes on Escape pressed inside the banner', () => {
+    render(<Achievement />)
+    completeAndClose()
+
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Close' }), { key: 'Escape' })
+
+    expect(heading()).toBeNull()
+  })
+
+  // Catches the "nothing focused" case being dropped: focus falls back to
+  // the page body when the visitor clicks on empty space.
+  it('closes on Escape pressed with nothing focused (the page body)', () => {
+    render(<Achievement />)
+    completeAndClose()
+
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+
+    expect(heading()).toBeNull()
+  })
+
+  // Catches the old document-wide Escape: closing the full-screen chat with
+  // Escape also threw away the banner the visitor had not read yet.
+  it('stays open on Escape pressed in a field elsewhere on the page', () => {
+    render(
+      <>
+        <input aria-label="Ask a question" />
+        <Achievement />
+      </>
+    )
+    completeAndClose()
+
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Ask a question' }), { key: 'Escape' })
+
+    expect(heading()).not.toBeNull()
+  })
+
+  // Catches the marker being dropped: the full-screen chat would then make
+  // the banner inert (see usePageInert), and it could not be closed.
+  it('marks the banner data-overlay, so a full-screen panel leaves it usable', () => {
+    render(<Achievement />)
+    completeAndClose()
+
+    expect(heading().closest('section').hasAttribute('data-overlay')).toBe(true)
   })
 })
 

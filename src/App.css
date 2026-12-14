@@ -11,6 +11,8 @@
 }
 
 html {
+  /* The site is dark only: scrollbars, autofill and form controls follow. */
+  color-scheme: dark;
   scroll-behavior: smooth;
   /* Keep the scrollbar's space when the project window locks scrolling. */
   scrollbar-gutter: stable;
@@ -26,15 +28,17 @@ body {
   font-size: var(--text-body);
   /* Faint CRT scanlines: one barely-lit row every three pixels. Painted on
      the page background, so they sit behind the text and never over it. */
-  background:
+  /* The colour is set on its own line: an older browser that cannot read
+     the scanline colour drops only the lines, not the dark background. */
+  background-color: var(--bg);
+  background-image:
     repeating-linear-gradient(
       to bottom,
       var(--scanline) 0,
       var(--scanline) 1px,
       transparent 1px,
       transparent 3px
-    ),
-    var(--bg);
+    );
   color: var(--text);
   line-height: 1.6;
   overflow-x: hidden;
@@ -91,6 +95,26 @@ main,
 }
 
 /* ─── Shared utility classes ─────────────────────────────────── */
+
+/* "Skip to content": the first stop for a keyboard, parked above the top of
+   the screen until it has focus. */
+.skip-link {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 1500;
+  padding: 0.6rem 0.9rem;
+  background: var(--amber);
+  color: var(--bg);
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+  outline-color: var(--text);
+}
 
 /* Text for screen readers only: in the page, but not on the screen. */
 .visually-hidden {
@@ -190,9 +214,13 @@ main,
   transition: transform var(--ease), box-shadow var(--ease);
 }
 
-.btn:hover {
-  transform: translate(2px, 2px);
-  box-shadow: 2px 2px 0 var(--border-dim);
+/* Only where there is a real pointer: on a touch screen a hover style would
+   stay stuck on the button after a tap. */
+@media (hover: hover) {
+  .btn:hover {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 var(--border-dim);
+  }
 }
 
 .btn:active {

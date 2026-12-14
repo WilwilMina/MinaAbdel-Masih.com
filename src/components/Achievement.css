@@ -11,7 +11,7 @@
      chat, and on a phone the chat fills the screen. The banner takes focus,
      so it must never sit underneath something. */
   z-index: 1300;
-  width: min(560px, calc(100vw - 2rem));
+  width: min(560px, calc(100% - 2rem));
   transform: translateX(-50%);
 }
 
@@ -111,5 +111,15 @@
 @media (prefers-reduced-motion: reduce) {
   .achievement-confetti {
     display: none;
+  }
+}
+
+/* A very short screen (a phone on its side): the box scrolls instead of
+   running off the bottom with its buttons out of reach. */
+@media (max-height: 420px) {
+  .achievement-box {
+    max-height: calc(100vh - var(--header-h) - 2rem);
+    max-height: calc(100dvh - var(--header-h) - 2rem);
+    overflow-y: auto;
   }
 }

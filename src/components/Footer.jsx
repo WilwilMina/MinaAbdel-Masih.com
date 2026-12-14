@@ -4,7 +4,8 @@
   was built, and the copyright with the current year and the name from
   data/bio.js.
   The back-to-top button smooth-scrolls to the top of the page, or jumps
-  straight there when the visitor prefers reduced motion.
+  straight there when the visitor prefers reduced motion, and moves keyboard
+  focus to the logo link in the nav.
   No props.
 */
 import PixelIcon from './PixelIcon.jsx'
@@ -19,6 +20,10 @@ function Footer() {
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' })
+    // Keyboard focus goes up with the page (to the logo link), so the next
+    // Tab starts from the top instead of from the footer. preventScroll
+    // leaves the scrolling to the line above.
+    document.querySelector('.nav-logo-link')?.focus({ preventScroll: true })
   }
 
   return (

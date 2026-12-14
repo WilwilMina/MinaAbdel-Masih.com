@@ -88,7 +88,7 @@ function Session() {
   // A click anywhere on the screen puts the cursor back in the typing box,
   // unless the visitor has just selected some text to copy.
   const refocus = () => {
-    if (!window.getSelection()?.toString()) inputRef.current?.focus()
+    if (!window.getSelection()?.toString()) inputRef.current?.focus({ preventScroll: true })
   }
 
   return (
@@ -116,6 +116,7 @@ function Session() {
           aria-describedby="secret-intro secret-cwd"
           maxLength={MAX_MESSAGE_CHARS}
           autoComplete="off"
+          autoCorrect="off"
           autoCapitalize="none"
           spellCheck="false"
         />

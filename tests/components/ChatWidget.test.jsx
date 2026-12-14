@@ -759,4 +759,42 @@ describe('ChatWidget on a phone', () => {
 
     expect(screen.getByTestId('page').inert === true).toBe(inert)
   })
+
+  // Catches aria-modal staying "false" on a phone, where the page behind is
+  // switched off (screen readers then wander out of the chat), or turning
+  // "true" on a desktop, where the page stays usable beside the window.
+  it.each([
+    [480, 'true'],
+    [481, 'false'],
+  ])('at %ipx wide, the chat window is aria-modal="%s"', (width, modal) => {
+    stubMatchMedia({ reducedMotion: false, width })
+    render(<ChatWidget />)
+
+    showChat()
+
+    expect(dialog().getAttribute('aria-modal')).toBe(modal)
+  })
+})
+
+describe('ChatWidget question box', () => {
+  // Catches the Gemini notice not being read with the box (a screen-reader
+  // user would type a question without hearing where it goes), or an id in
+  // aria-describedby that points at nothing.
+  it('is described by the hint, the current folder and the Gemini note, and every id exists', () => {
+    render(<ChatWidget />)
+    showChat()
+
+    const ids = input().getAttribute('aria-describedby').split(/\s+/)
+    expect(ids).toEqual(expect.arrayContaining(['chat-hint', 'chat-cwd', 'chat-note']))
+    expect(ids.filter((id) => !document.getElementById(id))).toEqual([])
+    expect(document.getElementById('chat-note').textContent).toMatch(/Gemini/)
+  })
+
+  // Catches a phone keyboard "correcting" typed commands ("ls" to "is").
+  it('turns autocorrect off', () => {
+    render(<ChatWidget />)
+    showChat()
+
+    expect(input().getAttribute('autocorrect')).toBe('off')
+  })
 })

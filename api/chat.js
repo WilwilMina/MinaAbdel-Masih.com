@@ -38,16 +38,26 @@ import { buildSystemPrompt } from '../src/lib/systemPrompt.js'
 // is refused, set GEMINI_MODEL in Vercel to a newer flash-lite model (no
 // change to this file needed). The site keeps working either way: the chat
 // answers from its own data when this endpoint fails.
-// Guard against an env var that exists but holds the literal string
-// "undefined" — process.env stringifies whatever it is assigned.
-const envModel = process.env.GEMINI_MODEL
+// GEMINI_MODEL is typed by hand into a dashboard, so it is tidied before it
+// goes into a URL: spaces and a pasted "models/" prefix are dropped, and
+// anything that is not a plain model name (including the literal string
+// "undefined", which process.env produces from an unset value) falls back to
+// the default.
+// If a "thinking" model is ever chosen here, its thinking is paid for out of
+// MAX_OUTPUT_TOKENS and the reply can come back empty or cut short; raise
+// the cap rather than sending a thinkingConfig, which the lite models reject.
+const DEFAULT_MODEL = 'gemini-2.5-flash-lite'
+const envModel = String(process.env.GEMINI_MODEL ?? '').trim().replace(/^models\//, '')
 const MODEL =
-  envModel && envModel !== 'undefined' ? envModel : 'gemini-2.5-flash-lite'
+  /^[a-z0-9][a-z0-9.-]*$/i.test(envModel) && envModel !== 'undefined' ? envModel : DEFAULT_MODEL
 const ENDPOINT = (model) =>
   `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`
 
 const MAX_OUTPUT_TOKENS = 300
-const UPSTREAM_TIMEOUT_MS = 10_000
+// Short enough to answer before the platform's own limit on how long a
+// function may run, so the visitor gets our error (and the local answer)
+// rather than a platform error page.
+const UPSTREAM_TIMEOUT_MS = 8_000
 // A real request is a 500-character question plus six earlier ones: about
 // 4 kB at most. Anything far beyond that is not the chat widget.
 const MAX_BODY_BYTES = 16_000
@@ -133,6 +143,18 @@ function send(res, status, payload) {
   // An answer is for the visitor who asked: no cache may keep or share it.
   res.setHeader('Cache-Control', 'no-store')
   res.end(JSON.stringify(payload))
+}
+
+/* A reply that hit the token cap stops mid-sentence. Cut it back to the last
+   full sentence, unless that would throw away most of it. A sentence end is
+   a full stop, "!" or "?" followed by a space or a new line, with at least
+   two lower-case letters or digits before it: that skips the dots inside
+   "B.S." and "e.g.", which are not the end of anything. */
+const SENTENCE_END = /(?<=[a-z0-9)"'\]]{2})[.!?](?=\s)/g
+
+function endAtSentence(reply) {
+  const end = [...reply.matchAll(SENTENCE_END)].at(-1)?.index ?? -1
+  return end > reply.length / 2 ? reply.slice(0, end + 1) : reply
 }
 
 class TooLarge extends Error {}
@@ -228,12 +250,15 @@ export default async function handler(req, res) {
     }
 
     const data = await upstream.json()
-    const reply = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('').trim()
+    const candidate = data?.candidates?.[0]
+    const whole = candidate?.content?.parts?.map((p) => p.text).join('').trim()
 
-    if (!reply) {
-      console.error('Gemini returned no text', JSON.stringify(data).slice(0, 500))
+    if (!whole) {
+      // finishReason says why: SAFETY, MAX_TOKENS (see the note at MODEL), ...
+      console.error('Gemini returned no text', candidate?.finishReason, JSON.stringify(data).slice(0, 500))
       return send(res, 502, { error: UNAVAILABLE })
     }
+    const reply = candidate.finishReason === 'MAX_TOKENS' ? endAtSentence(whole) : whole
     if (leaksPrompt(reply, prompt)) {
       // Logged without the reply or the question: neither belongs in logs.
       console.error('Reply withheld: it quoted the assistant rules')
@@ -242,7 +267,7 @@ export default async function handler(req, res) {
 
     return send(res, 200, { reply: reply.slice(0, MAX_REPLY_CHARS) })
   } catch (err) {
-    console.error('Chat handler failed:', err.message)
+    console.error('Chat handler failed:', err?.message ?? String(err))
     return send(res, 502, { error: UNAVAILABLE })
   }
 }

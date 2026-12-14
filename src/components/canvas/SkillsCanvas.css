@@ -9,10 +9,9 @@
   width: 100%;
   margin: 0 auto;
   touch-action: pan-y;   /* let the page scroll on touch, don't trap it */
-}
-
-.skills-canvas canvas {
-  outline: none;
+  /* The labels under the orbs carry a z-index. This keeps it inside the
+     wrapper, so a label can never sit above the nav, the chat or a banner. */
+  isolation: isolate;
 }
 
 /* Rendered by drei's <Html>, so it lives in the DOM, not the 3D scene. */

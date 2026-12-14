@@ -11,7 +11,7 @@
    names are what the Sheet's columns expect). The labels themselves are
    proven once, with getByLabelText, in the R5/R7 test. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import ContactForm from '../../src/components/ContactForm.jsx'
 import { axeViolations } from '../helpers/axe.js'
@@ -26,7 +26,8 @@ vi.mock('../../src/lib/contact.js', () => ({ sendContactMessage }))
 
 const SENDING = 'Sending...'
 const SUCCESS = 'Message sent.'
-const FAILURE = 'Something went wrong — please email me directly.'
+// The address comes from the profile (the fixture here), not from the component.
+const FAILURE = 'Something went wrong — please email me directly at person@test.example.'
 
 const hrefOf = (name) => screen.getByRole('link', { name }).getAttribute('href')
 const field = (name) => document.querySelector(`[name="${name}"]`)
@@ -131,6 +132,95 @@ describe('ContactForm — section and contact details', () => {
     expect(trap.tabIndex).toBe(-1)
     expect(trap.getAttribute('autocomplete')).toBe('off')
     expect(trap.closest('[aria-hidden="true"]')).not.toBeNull()
+  })
+
+  // Catches Bitwarden or Proton Pass filling the trap: a real visitor's
+  // message would then be dropped as spam, with a success message shown.
+  it('R4: the honeypot asks Bitwarden and Proton Pass not to fill it', () => {
+    const trap = field('Website')
+
+    expect(trap.hasAttribute('data-bwignore')).toBe(true)
+    expect(trap.hasAttribute('data-protonpass-ignore')).toBe(true)
+  })
+
+  // Catches the section losing its name: screen readers list it as an
+  // unnamed region, or not as a landmark at all.
+  it('is a region named by its CONTACT heading', () => {
+    expect(screen.getByRole('region', { name: 'CONTACT' }).id).toBe('contact')
+  })
+})
+
+/* A send that takes a long time says so, so a slow connection does not look
+   like a frozen form. The fake clock is moved by hand. */
+describe('ContactForm — a slow send', () => {
+  const SLOW = 'Still sending, one moment...'
+  let settle
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    sendContactMessage.mockReset()
+    sendContactMessage.mockImplementation(
+      () => new Promise((resolve, reject) => { settle = { resolve, reject } }),
+    )
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  const send = () => {
+    render(<ContactForm />)
+    fillIn()
+    fireEvent.click(submitButton())
+  }
+  const status = () => screen.getByRole('status').textContent
+  const wait = (ms) => act(() => { vi.advanceTimersByTime(ms) })
+
+  // Catches the notice coming too early (every send would flash it) or not
+  // at all.
+  it('reads "Sending..." for the first 15 seconds, then "Still sending, one moment..."', () => {
+    send()
+
+    wait(14_999)
+    expect(status()).toBe(SENDING)
+    wait(1)
+    expect(status()).toBe(SLOW)
+  })
+
+  // Catches the notice outliving the send: the visitor would never learn
+  // how it ended.
+  it.each([
+    ['succeeds', SUCCESS, () => settle.resolve()],
+    ['fails', FAILURE, () => settle.reject(new Error('Network down.'))],
+  ])('replaces the notice when the send then %s', async (_name, expected, finish) => {
+    send()
+    wait(15_000)
+
+    await act(async () => finish())
+
+    expect(status()).toBe(expected)
+  })
+
+  // Catches the timer surviving a quick send: 15 seconds later the notice
+  // would overwrite the error, telling the visitor it is still sending.
+  it('never shows the notice after a send that failed quickly', async () => {
+    send()
+    await act(async () => settle.reject(new Error('Network down.')))
+
+    wait(15_000)
+
+    expect(status()).toBe(FAILURE)
+  })
+
+  // Catches the timer being left running when the section unmounts.
+  it('leaves no timer running when unmounted mid-send', () => {
+    send()
+    expect(vi.getTimerCount()).toBe(1)
+
+    cleanup()
+
+    expect(vi.getTimerCount()).toBe(0)
   })
 })
 

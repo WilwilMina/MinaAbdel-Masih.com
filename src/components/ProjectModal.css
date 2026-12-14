@@ -9,7 +9,7 @@ html:has(.project-modal[open]) {
 }
 
 .project-modal {
-  width: min(720px, calc(100vw - 2rem));
+  width: min(720px, calc(100% - 2rem));
   max-height: calc(100dvh - 2rem);
   margin: auto;
   padding: 0;

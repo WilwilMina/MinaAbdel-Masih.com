@@ -86,6 +86,15 @@ describe('SecretTerminal', () => {
     expect(within(dialog()).getByRole('textbox', { name: 'Terminal command' })).toBeTruthy()
   })
 
+  // Catches a phone keyboard "correcting" typed commands ("ls" to "is").
+  it('turns autocorrect off in the command box', () => {
+    render(<SecretTerminal />)
+
+    showTerminal()
+
+    expect(input().getAttribute('autocorrect')).toBe('off')
+  })
+
   // showModal() focuses the first focusable thing, which would be the Exit
   // button. Catches the input not taking focus, so a keyboard visitor has to
   // Tab before typing, and Enter not running the command.

@@ -8,9 +8,11 @@
   page is made `inert` while `active`, and released when it turns false or
   the panel closes.
 
-  Two kinds of neighbour are left alone: pop-up dialogs, which open above
-  the panel and must stay usable, and status regions, which are invisible
-  and only exist to be read out (an inert one would stay silent).
+  Three kinds of neighbour are left alone: pop-up dialogs, which open above
+  the panel and must stay usable; anything marked `data-overlay`, which is
+  drawn above the panel too (the achievement banner); and status regions,
+  which are invisible and only exist to be read out (an inert one would stay
+  silent).
 */
 import { useEffect } from 'react'
 
@@ -21,7 +23,12 @@ export function usePageInert(ref, active) {
 
     // Anything already inert is someone else's to release, so it is skipped.
     const others = [...panel.parentElement.children].filter(
-      (el) => el !== panel && !el.inert && el.tagName !== 'DIALOG' && el.getAttribute('role') !== 'status'
+      (el) =>
+        el !== panel &&
+        !el.inert &&
+        el.tagName !== 'DIALOG' &&
+        !el.hasAttribute('data-overlay') &&
+        el.getAttribute('role') !== 'status'
     )
     others.forEach((el) => { el.inert = true })
     return () => others.forEach((el) => { el.inert = false })

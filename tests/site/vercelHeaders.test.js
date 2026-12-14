@@ -6,12 +6,17 @@
    and font files named in index.html, the contact form's Apps Script and the
    guestbook's Apps Script address. A policy that blocks one of those breaks
    the live site silently, so each is checked against the directive that
-   governs it.
+   governs it. A second block caches the hashed build files in /assets/,
+   and vite.config.js copies the every-page headers to the preview server.
 
    Plain string parsing on purpose: no CSP parser dependency. */
 import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { guestbookUrl } from '../../src/lib/guestbook.js'
+
+// vite.config.js calls loadEnv, which would read .env.local (it holds the
+// real Gemini key). Tests never load it: this stand-in returns nothing.
+vi.mock('vite', async (importOriginal) => ({ ...(await importOriginal()), loadEnv: () => ({}) }))
 
 const read = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8')
 
@@ -228,5 +233,43 @@ describe('vercel.json — the other security headers', () => {
   // handle to its window (the start of most cross-site leak attacks).
   it('isolates the browsing context with Cross-Origin-Opener-Policy: same-origin', () => {
     expect(value('Cross-Origin-Opener-Policy')).toBe('same-origin')
+  })
+})
+
+describe('vercel.json — caching', () => {
+  // Catches the long cache being dropped (every visit re-downloads the
+  // bundle) or widened: Vite names each built file after its content, so
+  // only /assets/ may be cached for a year.
+  it('caches /assets/ for a year as immutable, and sends nothing else there', () => {
+    const assets = config.headers.filter((block) => block.source === '/assets/(.*)')
+
+    expect(assets).toHaveLength(1)
+    expect(assets[0].headers).toEqual([{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }])
+  })
+
+  // Catches the year-long cache landing on every page: index.html would be
+  // pinned in browsers, and no update would ever reach a returning visitor.
+  it('sends no Cache-Control from the every-page block', () => {
+    expect(named('Cache-Control')).toEqual([])
+  })
+
+  // Catches a third block (or a renamed one) sneaking in beside the two.
+  it('has exactly the every-page block and the /assets/ block', () => {
+    expect(config.headers.map((block) => block.source)).toEqual(['/(.*)', '/assets/(.*)'])
+  })
+})
+
+/* vite.config.js gives `npm run preview` (and so the Playwright tests) the
+   same headers. Its loadEnv is replaced so the real .env.local is never read
+   here. */
+describe('vite.config.js — preview headers', () => {
+  // Catches the preview server drifting from vercel.json: a change the CSP
+  // would block on the live site would pass the end-to-end tests.
+  it("sends every header of vercel.json's every-page block, and only those", async () => {
+    const { default: viteConfig } = await import('../../vite.config.js')
+
+    const resolved = viteConfig({ mode: 'production', command: 'serve' })
+
+    expect(resolved.preview.headers).toEqual(Object.fromEntries(headers.map(({ key, value }) => [key, value])))
   })
 })

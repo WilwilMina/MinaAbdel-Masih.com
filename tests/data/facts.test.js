@@ -6,6 +6,7 @@
    retired project, cannot creep back into the site, the FAQ or the
    assistant's prompt. Softer AI wording ("focused on AI", "applied AI",
    the IBM AI certifications) is intentionally allowed. */
+import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { bio, experience, notes } from '../../src/data/bio.js'
 import * as about from '../../src/data/about.js'
@@ -97,6 +98,35 @@ describe('faq answers', () => {
   it('opportunities: names software engineering internships only', () => {
     expect(answers.opportunities).toContain('software engineering internships')
     expect(answers.opportunities).not.toContain('Data Science')
+  })
+
+  // Catches the old summary coming back: it oversold coursework as
+  // "compliance engines" and the AI work as "agentic".
+  it('who: claims no "compliance engines" and nothing "agentic"', () => {
+    const text = answers.who.toLowerCase()
+
+    expect(text).not.toContain('compliance engines')
+    expect(text).not.toContain('agentic')
+  })
+})
+
+describe('retired wording', () => {
+  // Catches the generic line the content rules forbid coming back in the
+  // interests or any FAQ answer.
+  it('says "solve real problems" in neither bio.interests nor any FAQ answer', () => {
+    const found = [bio.interests, ...Object.values(answers)].filter((text) => /solve real problems/i.test(text))
+
+    expect(found).toEqual([])
+  })
+
+  // Catches the tool's name typed in capitals again: it is "n8n". Every
+  // file in src/data is read as text, so a new file is covered too.
+  it('writes "n8n" in lower case everywhere in src/data', () => {
+    const dir = new URL('../../src/data/', import.meta.url)
+    const files = readdirSync(dir).filter((name) => name.endsWith('.js'))
+
+    expect(files.length).toBeGreaterThan(0)
+    expect(files.filter((name) => readFileSync(new URL(name, dir), 'utf8').includes('N8N'))).toEqual([])
   })
 })
 

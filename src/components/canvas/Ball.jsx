@@ -6,7 +6,9 @@
 
   Each ball spins on its own: dragging one rotates only that ball, never the
   scene. Pointer move/up are bound to the window so a drag keeps tracking even
-  when the cursor leaves the ball.
+  when the cursor leaves the ball. A drag also ends if the browser cancels
+  the touch (the page started scrolling) or the button was let go somewhere
+  the page could not see, such as outside the window.
 
   Renders inside the shared <Canvas> in SkillsCanvas.jsx — all balls share one
   WebGL context. The label sits outside <Float> so it stays put while the ball
@@ -27,23 +29,30 @@ function Ball({ texture, label, position, color }) {
   const last = useRef({ x: 0, y: 0 })
 
   useEffect(() => {
-    const onMove = (e) => {
-      if (!dragging.current) return
-      target.current.y += (e.clientX - last.current.x) * DRAG_SPEED
-      target.current.x += (e.clientY - last.current.y) * DRAG_SPEED
-      last.current = { x: e.clientX, y: e.clientY }
-    }
     const onUp = () => {
       if (!dragging.current) return
       dragging.current = false
       document.body.style.cursor = ''
     }
+    const onMove = (e) => {
+      if (!dragging.current) return
+      // No button is down any more: the release happened out of sight.
+      if (e.buttons === 0) return onUp()
+      target.current.y += (e.clientX - last.current.x) * DRAG_SPEED
+      target.current.x += (e.clientY - last.current.y) * DRAG_SPEED
+      last.current = { x: e.clientX, y: e.clientY }
+    }
 
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onUp)
     return () => {
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
+      // The orbs can be swapped for the flat pills mid-hover (the window was
+      // narrowed); do not leave the page with a "grab" cursor.
+      document.body.style.cursor = ''
     }
   }, [])
 
@@ -102,7 +111,9 @@ function Ball({ texture, label, position, color }) {
         </mesh>
       </Float>
 
-      <Html center position={[0, -1.75, 0]}>
+      {/* drei gives its labels a z-index in the millions by default, which
+          would paint them over the nav and the chat. Keep it small. */}
+      <Html center position={[0, -1.75, 0]} zIndexRange={[10, 0]}>
         <span className="ball-label" aria-hidden="true">{label}</span>
       </Html>
     </group>

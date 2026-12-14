@@ -71,6 +71,16 @@
   box-shadow: inset 0 calc(-1 * var(--border-w)) 0 var(--green);
 }
 
+/* Windows high-contrast mode drops box-shadows, which is how the active link
+   is marked above. Underline it there instead. */
+@media (forced-colors: active) {
+  .nav-links li a.active,
+  .nav-menu ul li a.active {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+
 /* The default ring would be clipped by the bar's edges; draw it inside. */
 .nav-links li a:focus-visible,
 .nav-menu ul li a:focus-visible {
@@ -104,6 +114,11 @@
 /* ─── Menu (narrow screens) ─────────────────────────────────── */
 .nav-menu {
   display: none;
+  /* On a very short screen (a phone on its side, or the page zoomed far in)
+     the menu scrolls instead of running off the bottom. */
+  max-height: calc(100vh - var(--header-h));
+  max-height: calc(100dvh - var(--header-h));
+  overflow-y: auto;
   background: var(--surface);
   border-top: var(--border-w) solid var(--border-dim);
 }

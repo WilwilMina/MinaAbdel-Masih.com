@@ -56,7 +56,7 @@
   --amber:         #f5d36b;   /* stats, achievements, focus ring          */
   --amber-border:  #5a4c1e;   /* borders around amber elements            */
   --border-dim:    #23422c;   /* decorative borders and pixel shadows     */
-  --border-mid:    #3d6b4a;   /* borders that must be seen: form fields   */
+  --border-mid:    #416f4e;   /* borders that must be seen: form fields   */
   /* The barely-lit row of the CRT scanlines behind the page and the chat. */
   --scanline:      color-mix(in srgb, var(--green) 3%, transparent);
 

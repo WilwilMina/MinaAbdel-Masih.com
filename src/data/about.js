@@ -27,11 +27,11 @@ export const paragraphs = [
 export const jobs = [
   {
     org: 'Walgreens',
-    detail: 'Pharmacy Customer Service Associate, 2022 to now, multiple-time Employee of the Month',
+    detail: 'Pharmacy Customer Service Associate, October 2022 to now, multiple-time Employee of the Month',
   },
   {
     org: 'Zaki Technology',
-    detail: 'Freelance automation (insurance loss-alert pipeline: N8N, Gemini, Google Sheets)',
+    detail: 'Freelance automation (insurance loss-alert pipeline: n8n, Gemini, Google Sheets)',
   },
 ]
 
@@ -40,16 +40,18 @@ export const academics = ['B.S. Computer Science', 'NC State', 'expected May 202
 
 export const honors = [
   { text: 'GPA 4.0 / Class Rank #1 of 7,793' },
-  { text: "Dean's List (Every Semester — Fall 2024 to Spring 2026)" },
+  { text: "Dean's List every semester, Fall 2024 to Spring 2026" },
   { text: 'Henry B. Rowe Jr. Scholar, Robert F. & Romaine S. Angel Scholar, NCRMA Scholar' },
   { text: 'HackPack, AI Club, App Dev Club, Oriental Orthodox Club, Coptic & Arab Student Associations, Society of Sales Engineers' },
 ]
 
-/* Not shown on the page (the bio covers it); kept for the chat, so it can
-   answer "what does Mina do outside work". */
+/* Not shown on the page as a list (the last bio paragraph names three of
+   them); kept for the chat, so it can answer "what does Mina do outside
+   work". Anything the bio paragraph names must also be here. */
 export const interests = [
   { label: 'Soccer' },
   { label: 'Music' },
   { label: 'Working Out' },
+  { label: 'Family' },
   { label: 'Community' },
 ]

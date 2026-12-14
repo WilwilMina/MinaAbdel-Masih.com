@@ -148,6 +148,59 @@ describe('Nav', () => {
     expect(document.getElementById('nav-menu').getAttribute('aria-hidden')).toBe('true')
   })
 
+  // Catches a keyboard user being stuck in the open menu, or left on a link
+  // that has just been hidden. Focus starts on a menu link, not the toggle,
+  // so the test can see focus move.
+  it('Escape closes the open menu and puts focus back on the toggle', async () => {
+    const user = userEvent.setup()
+    render(<Nav />)
+    const toggle = screen.getByRole('button', { name: 'Toggle navigation menu' })
+    await user.click(toggle)
+    within(document.getElementById('nav-menu')).getByRole('link', { name: 'WORK' }).focus()
+
+    await user.keyboard('{Escape}')
+
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(document.activeElement).toBe(toggle)
+  })
+
+  // Catches Escape yanking a visitor out of what they were typing: with the
+  // menu left open, an Escape pressed in a field further down the page
+  // closes the menu but must not move focus up to the hamburger button.
+  it('Escape with focus outside the nav closes the menu and leaves focus there', async () => {
+    const user = userEvent.setup()
+    render(
+      <>
+        <Nav />
+        <input aria-label="Elsewhere" />
+      </>
+    )
+    const toggle = screen.getByRole('button', { name: 'Toggle navigation menu' })
+    await user.click(toggle)
+    const field = screen.getByLabelText('Elsewhere')
+    field.focus()
+
+    await user.keyboard('{Escape}')
+
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(document.activeElement).toBe(field)
+  })
+
+  // Catches the Escape listener running while the menu is closed: every
+  // Escape on the page (the chat, the project window) would pull focus up
+  // to the hamburger button.
+  it('Escape with the menu closed leaves focus where it is', async () => {
+    const user = userEvent.setup()
+    const { container } = render(<Nav />)
+    const work = within(container.querySelector('ul.nav-links')).getByRole('link', { name: 'WORK' })
+    work.focus()
+
+    await user.keyboard('{Escape}')
+
+    expect(document.activeElement).toBe(work)
+    expect(screen.getByRole('button', { name: 'Toggle navigation menu' }).getAttribute('aria-expanded')).toBe('false')
+  })
+
   // Catches the scoreboard being dropped from the nav (it has no other home).
   it('shows the projects-explored scoreboard inside the nav', () => {
     render(<Nav />)

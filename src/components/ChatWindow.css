@@ -12,7 +12,7 @@
   bottom: 1.25rem;
   z-index: 1200;
   width: 440px;
-  max-width: calc(100vw - 2.5rem);
+  max-width: calc(100% - 2.5rem);
   height: 640px;
   max-height: calc(100vh - 2.5rem);
   max-height: calc(100dvh - 2.5rem);
@@ -105,6 +105,12 @@
   );
   scrollbar-width: thin;
   scrollbar-color: var(--border-mid) transparent;
+}
+
+/* The conversation takes keyboard focus so it can be scrolled. The ring is
+   drawn inside its edge: outside, the window's own frame would cut it off. */
+.chat-body:focus-visible {
+  outline-offset: -3px;
 }
 
 .chat-boot {

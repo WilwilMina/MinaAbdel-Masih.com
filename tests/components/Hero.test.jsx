@@ -25,7 +25,23 @@ describe('Hero', () => {
 
     const headings = screen.getAllByRole('heading', { level: 1 })
     expect(headings).toHaveLength(1)
-    expect(headings[0].textContent.trim()).toBe('Mina Abdel-Masih')
+    // The fixture profile's name: the heading reads it from data/bio.js.
+    expect(headings[0].textContent.trim()).toBe('Test Person')
+  })
+
+  it('keeps everything after the first name together, so the name only wraps at the first space', () => {
+    render(<Hero />)
+
+    const keep = screen.getByRole('heading', { level: 1 }).querySelector('.hero-name-keep')
+    expect(keep.textContent).toBe('Person')
+  })
+
+  it('gives the rank a spoken form for screen readers and hides the shorthand from them', () => {
+    render(<Hero />)
+
+    const rank = screen.getByText('RANK').nextElementSibling
+    expect(rank.querySelector('[aria-hidden="true"]').textContent).toBe('#1 / 7,793')
+    expect(rank.querySelector('.visually-hidden').textContent).toBe('Number 1 of 7,793')
   })
 
   it('shows the player label and the intro from the hero copy', () => {
@@ -56,9 +72,11 @@ describe('Hero', () => {
   it('pairs each stat label with its own value in a description list', () => {
     render(<Hero />)
 
+    // What is shown: a value with a spoken form keeps that in a hidden span.
+    const shown = (dd) => (dd.querySelector('[aria-hidden="true"]') ?? dd).textContent.trim()
     const pairs = screen.getAllByRole('term').map((term) => [
       term.textContent.trim(),
-      term.nextElementSibling?.tagName === 'DD' ? term.nextElementSibling.textContent.trim() : null,
+      term.nextElementSibling?.tagName === 'DD' ? shown(term.nextElementSibling) : null,
     ])
     expect(pairs).toEqual([
       ['GPA', '4.0'],

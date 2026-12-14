@@ -9,7 +9,7 @@
     className  optional, for button-style links ("btn btn-primary")
     children   the link's visible content
 
-  Used by Hero, ContactLinks and Achievement. (ProjectModal's links share one
+  Used by Hero, ContactLinks, Achievement and CrashScreen. (ProjectModal's links share one
   hidden note through aria-describedby instead, because there are several in
   a row.) No stylesheet of its own.
 */

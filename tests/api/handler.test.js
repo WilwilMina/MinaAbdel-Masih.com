@@ -530,7 +530,7 @@ describe('chat handler — one caller per day, and IPv6 networks', () => {
 })
 
 describe('chat handler — the Gemini call', () => {
-  it('R6: abandons the Gemini call via AbortSignal.timeout(10000) and returns the 502 error', async () => {
+  it('R6: abandons the Gemini call via AbortSignal.timeout(8000) and returns the 502 error', async () => {
     const controller = new AbortController()
     const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(controller.signal)
     fetchMock.mockImplementation((url, init) => {
@@ -546,7 +546,7 @@ describe('chat handler — the Gemini call', () => {
     controller.abort(new DOMException('The operation timed out.', 'TimeoutError'))
     await pending
 
-    expect(timeout).toHaveBeenCalledWith(10000)
+    expect(timeout).toHaveBeenCalledWith(8000)
     expect(fetchMock.mock.calls[0][1].signal).toBe(controller.signal)
     expect(res.statusCode).toBe(502)
     expect(res.payload).toEqual({ error: UNAVAILABLE })
@@ -859,6 +859,109 @@ describe('chat handler — input, method and configuration', () => {
     expect(noKey.statusCode).toBe(500)
     expect(noKey.payload).toEqual({ error: 'Assistant is not configured.' })
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
+/* GEMINI_MODEL is read when the module loads, so each case stubs it and
+   then loads the handler afresh. */
+describe('chat handler — the GEMINI_MODEL setting', () => {
+  const urlFor = (model) =>
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`
+
+  async function urlWith(model) {
+    vi.stubEnv('GEMINI_MODEL', model)
+    vi.resetModules()
+    handler = (await import('../../api/chat.js')).default
+    await call()
+    return String(fetchMock.mock.calls[0][0])
+  }
+
+  // Catches a hand-typed value going into the URL as typed: a stray space or
+  // the "models/" prefix copied from Google's docs makes every call a 404.
+  it('trims spaces and a pasted "models/" prefix from the setting', async () => {
+    expect(await urlWith(' models/gemini-2.5-flash ')).toBe(urlFor('gemini-2.5-flash'))
+  })
+
+  // Catches the literal "undefined" (an unset value copied by the dev server),
+  // an empty value, or a value that would rewrite the URL's path or query,
+  // reaching Google instead of the default model.
+  it.each([['undefined'], [''], ['../x?key=']])('falls back to gemini-2.5-flash-lite for %j', async (model) => {
+    expect(await urlWith(model)).toBe(urlFor('gemini-2.5-flash-lite'))
+  })
+})
+
+describe('chat handler — a reply cut off by the token cap', () => {
+  const replyWith = (text, finishReason) =>
+    new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] }, finishReason }] }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    })
+
+  async function replyFor(text, finishReason) {
+    fetchMock.mockResolvedValue(replyWith(text, finishReason))
+    const res = await call()
+    expect(res.statusCode).toBe(200)
+    return res.payload.reply
+  }
+
+  // Catches a cut-off reply reaching the visitor mid-word, each kind of
+  // sentence end being missed, or the earliest end being used instead of
+  // the latest (which would drop whole sentences).
+  it.each([
+    ['. ', 'Mina builds real-time systems. He also models cars in three.js. And he is curr', 'Mina builds real-time systems. He also models cars in three.js.'],
+    ['? ', 'Did he build Clarity with a team of four people? Yes and he wrote the rel', 'Did he build Clarity with a team of four people?'],
+    ['! ', 'That is a great question about his projects! He built Clar', 'That is a great question about his projects!'],
+    ['.\\n', 'He built Clarity and the Civic explorer.\nIt also ha', 'He built Clarity and the Civic explorer.'],
+    ['the latest of . and !', 'He built Clarity. He built the Civic! He is now buil', 'He built Clarity. He built the Civic!'],
+  ])('with MAX_TOKENS, ends the reply at the last full sentence (%s)', async (_end, text, expected) => {
+    expect(await replyFor(text, 'MAX_TOKENS')).toBe(expected)
+  })
+
+  // Catches a reply ending on an abbreviation: the dots in "B.S." and "e.g."
+  // are not sentence ends, so the cut goes back to the real one before them.
+  it.each([
+    ['B.S.', 'Mina studies Computer Science at NC State University. He has a B.S. in', 'Mina studies Computer Science at NC State University.'],
+    ['e.g.', 'He builds web apps with React and Spring Boot. He uses e.g. Dock', 'He builds web apps with React and Spring Boot.'],
+    ['? then a new line', 'He built Clarity. Want to know how it works?\nIt rel', 'He built Clarity. Want to know how it works?'],
+  ])('with MAX_TOKENS, does not end the reply on an abbreviation (%s)', async (_name, text, expected) => {
+    expect(await replyFor(text, 'MAX_TOKENS')).toBe(expected)
+  })
+
+  // Catches the cut throwing away most of the answer: a short first
+  // sentence followed by a long cut-off one is kept whole. At exactly half
+  // (the full stop at index 5 of 10 characters) it is kept whole too.
+  it.each([
+    'Yes. Mina built a lot of things in a lot of languages and he keeps going with more and more',
+    'aaaaa. bbb',
+  ])('with MAX_TOKENS, keeps %j whole when the last full sentence is not more than half of it', async (text) => {
+    expect(await replyFor(text, 'MAX_TOKENS')).toBe(text)
+  })
+
+  // Catches the cut being applied to every reply: a finished answer whose
+  // last sentence has no full stop would lose it.
+  it.each(['STOP', 'SAFETY', undefined])('with finishReason %s, leaves the reply as sent', async (reason) => {
+    const text = 'He built Clarity. He built the Civic. Ask about either one'
+
+    expect(await replyFor(text, reason)).toBe(text)
+  })
+
+  // Catches the cut running on an empty reply (a thinking model can spend the
+  // whole cap and return no text) and answering 200 with nothing.
+  it.each([
+    ['an empty text part', { content: { parts: [{ text: '' }] }, finishReason: 'MAX_TOKENS' }],
+    ['no content at all', { finishReason: 'MAX_TOKENS' }],
+  ])('answers MAX_TOKENS with %s with the fixed 502', async (_name, candidate) => {
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ candidates: [candidate] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    )
+
+    const res = await call()
+
+    expect(res.statusCode).toBe(502)
+    expect(res.payload).toEqual({ error: UNAVAILABLE })
   })
 })
 
