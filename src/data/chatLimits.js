@@ -1,5 +1,5 @@
 /* Limits shared by the chat endpoint (api/chat.js) and the chat widget
-   (src/lib/assistant.js, ChatWidget.jsx). One copy, so the browser and the
+   (src/lib/assistant.js, ChatWindow.jsx). One copy, so the browser and the
    server can never disagree about what is allowed. */
 
 // Longest question a visitor may send, and the cut applied to each earlier one.

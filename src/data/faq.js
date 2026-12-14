@@ -1,5 +1,7 @@
-/* Canned questions and answers for the chat widget's FAQ mode — consumed by
-   ChatWidget.jsx. This path never touches the network.
+/* The chat's quick questions and their answers. ChatWindow.jsx shows the
+   questions as buttons, lib/useChatSession.js gives the answers, and
+   lib/localAnswers.js reuses them when a typed question means the same
+   thing. This path never touches the network.
 
    The answers restate facts that also live in bio.js and projects.js, and
    they are written by hand. When a project is added, removed or renamed, or
@@ -10,10 +12,10 @@
    fails if one is missing. */
 
 export const questions = [
-  { key: 'who',           text: 'Who is Mina?',              icon: 'fa-user'            },
-  { key: 'projects',      text: 'What has Mina built?',      icon: 'fa-diagram-project' },
-  { key: 'opportunities', text: 'What is Mina looking for?', icon: 'fa-briefcase'       },
-  { key: 'website',       text: 'Did Mina build this site?', icon: 'fa-robot'           },
+  { key: 'who',           text: 'Who is Mina?'              },
+  { key: 'projects',      text: 'What has Mina built?'      },
+  { key: 'opportunities', text: 'What is Mina looking for?' },
+  { key: 'website',       text: 'Did Mina build this site?' },
 ]
 
 export const answers = {

@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest'
 import { bio, experience, notes } from '../../src/data/bio.js'
 import * as about from '../../src/data/about.js'
 import { setup } from '../../src/data/setup.js'
+import { now } from '../../src/data/now.js'
 import { answers } from '../../src/data/faq.js'
 import { certifications } from '../../src/data/skills.js'
 import { allProjects } from '../../src/data/projects.js'
@@ -183,4 +184,24 @@ describe('assistant prompt', () => {
   })
   // That the prompt reads `featured` and `sideQuests` (not the old tier
   // exports) is pinned in tests/api/chat.test.js.
+
+  // Catches the model being asked "what is he working on", "what is he
+  // learning", "what keyboard" or "what was hard about it / is it finished"
+  // with none of that in its context, or only part of the desk list given.
+  it("gives the CURRENTLY lines, the whole desk setup and a featured project's hard part and status note", () => {
+    const prompt = buildSystemPrompt()
+    const civic = allProjects.find((p) => p.id === 'civic')
+
+    const missing = [
+      'CURRENTLY',
+      now.building,
+      now.learning,
+      'ThinkPad P1 Gen 6',
+      'Keychron K4',
+      'Logitech MX Master 3S',
+      civic.hardPart,
+      civic.devNote,
+    ].filter((s) => !prompt.includes(s))
+    expect(missing).toEqual([])
+  })
 })

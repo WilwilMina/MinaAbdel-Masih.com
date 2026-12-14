@@ -1,12 +1,14 @@
 /*
-  assistant — the client side of the chat's "Ask other questions" mode.
+  assistant — sends a typed chat question to the site's AI endpoint.
 
   askAssistant(text, earlierQuestions) POSTs { message, history } to
   /api/chat and resolves to the reply as plain text. `earlierQuestions` is the
   visitor's own earlier questions (strings); only the newest MAX_HISTORY_TURNS
   are sent.
 
-  On any failure it throws an Error whose message is safe to show a visitor:
+  On any failure it throws. The chat does not show the message (it answers
+  from local data instead, see lib/useChatSession.js), but it is still safe
+  to show a visitor:
   the server's own `error` string when the response is JSON carrying one,
   otherwise a fixed "unavailable" line. Parser and network messages never
   reach the page.
@@ -16,7 +18,7 @@ import { MAX_HISTORY_TURNS } from '../data/chatLimits.js'
 const UNAVAILABLE = 'The assistant is unavailable right now.'
 
 /* The model is told to answer in prose, but strip markdown anyway so a slip
-   never renders as literal asterisks in a bubble. */
+   never renders as literal asterisks in the chat. */
 function toPlainText(text) {
   return text
     .replace(/\*\*(.+?)\*\*/g, '$1')

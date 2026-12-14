@@ -3,8 +3,8 @@
 
    Reduced motion is requested for every test except the 3D one, so the
    skills section stays on its pills and nothing here depends on WebGL.
-   Nothing submits the contact form or uses the chat's "Ask other questions"
-   mode, so no test reaches the Google Sheet or Gemini. */
+   Nothing submits the contact form or types a question into the chat (only
+   its FAQ buttons are used), so no test reaches the Google Sheet or Gemini. */
 import { expect, test } from '@playwright/test'
 import { answers, questions } from '../src/data/faq.js'
 
@@ -25,14 +25,12 @@ test('R1/R2: icons are self-hosted and render their glyphs', async ({ page, base
 
   await page.goto('/')
 
-  // One solid and one brands icon. The hero, Contact and the footer have no
-  // icons any more: the solid one is in the chat window (opened from the
-  // bottom-right launcher), the brands one on a skills pill (reduced motion keeps
-  // the skills section on its pills).
-  await page.getByRole('button', { name: /open chat/i }).click()
-  for (const selector of ['.chat-window i.fa-solid.fa-chevron-down', '#skills i.fa-brands.fa-python']) {
+  // One solid and one brands icon. The skill pills are the only Font Awesome
+  // icons left on the site (reduced motion keeps the skills section on its
+  // pills); the hero, Contact, the footer and the chat have none.
+  for (const selector of ['#skills .skill-pill i.fa-brands', '#skills .skill-pill i.fa-solid']) {
     const readGlyph = () =>
-      page.locator(selector).evaluate((el) => {
+      page.locator(selector).first().evaluate((el) => {
         const s = getComputedStyle(el, '::before')
         return { family: s.fontFamily, weight: s.fontWeight, content: s.content }
       })

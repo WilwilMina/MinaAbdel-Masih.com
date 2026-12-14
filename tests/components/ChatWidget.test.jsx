@@ -1,191 +1,298 @@
-/* The chat widget's canned questions and answers come from data/faq.js, and
-   its "something went wrong" fallback gives the profile's email.
+/* ASK_MINA.EXE, the terminal-style chat window.
 
-   While closed the widget renders only its ASK_MINA.EXE launcher. Whether it
-   is open lives in the chat-UI store (src/lib/chatUi.js); most tests open it
-   with openChat(), the focus test with the launcher. The store is module
-   state, so it is closed again after every test.
+   The four FAQ questions (real data/faq.js) are always on screen and answer
+   from the data after a short pause, with no network. Typed questions go
+   through lib/assistant.js, which is mocked here, so nothing reaches
+   /api/chat or Gemini. When it fails, the window quietly answers from
+   lib/localAnswers.js (real) instead of showing an error, and does not ask
+   Gemini again for a minute. The profile is the fake one
+   (tests/fixtures/profile.js), so the fallback's email is person@test.example.
 
-   fetch is replaced in the tests that need it, so nothing here reaches
-   /api/chat or Gemini. */
+   While closed the widget renders only its launcher. Whether it is open lives
+   in the chat-UI store (src/lib/chatUi.js); most tests open it with
+   openChat(). The store is module state, so it is closed after every test.
+
+   The pause before an answer is an implementation detail: tests advance the
+   fake clock by 2000 ms rather than pinning it. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import ChatWidget from '../../src/components/ChatWidget.jsx'
 import { closeChat, openChat } from '../../src/lib/chatUi.js'
+import { askAssistant } from '../../src/lib/assistant.js'
+import { answers, questions } from '../../src/data/faq.js'
+import { MAX_MESSAGE_CHARS } from '../../src/data/chatLimits.js'
 import { axeViolations } from '../helpers/axe.js'
 
 vi.mock('../../src/data/bio.js', () => import('../fixtures/profile.js'))
-vi.mock('../../src/data/faq.js', () => ({
-  questions: [{ key: 'colour', text: 'What is the test colour?', icon: 'fa-user' }],
-  answers: { colour: 'The test colour is teal.' },
-}))
+vi.mock('../../src/lib/assistant.js', () => ({ askAssistant: vi.fn() }))
 
-const ASK_INTRO =
-  "Go ahead — ask me anything about Mina's work, skills, or background. Replies here are AI-generated and your question is sent to Google's Gemini, so check anything important with Mina."
+const FAKE_EMAIL = 'person@test.example'
 
 const showChat = () => act(() => openChat())
-const enterAskMode = () =>
-  fireEvent.click(screen.getByRole('button', { name: 'Ask other questions' }))
-const typeAndSend = (text) => {
-  fireEvent.change(screen.getByLabelText('Ask a question about Mina'), {
-    target: { value: text },
-  })
-  fireEvent.click(screen.getByRole('button', { name: 'Send message' }))
-}
+const dialog = () => screen.getByRole('dialog', { name: "Mina's assistant" })
+const log = () => screen.getByRole('log')
+const input = () => screen.getByLabelText('Ask a question about Mina')
+const faqButton = (q) => screen.getByRole('button', { name: q.text })
+const faqButtons = () => questions.map(faqButton)
 
-const jsonReply = (reply) =>
-  new Response(JSON.stringify({ reply }), {
-    status: 200,
-    headers: { 'Content-Type': 'application/json' },
-  })
+/* Lines in the log with exactly this text, ignoring any button. */
+const inLog = (text) =>
+  within(log())
+    .queryAllByText(text)
+    .filter((el) => !el.closest('button'))
+
+/* Advance past any answer pause and let pending promises settle. */
+const settle = () => act(() => vi.advanceTimersByTimeAsync(2000))
+
+/* Fake clock that still moves with real time, so user-event and Testing
+   Library's own waits do not hang. */
+function setUpUser() {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  return userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+}
 
 afterEach(() => {
   act(() => closeChat())
   vi.useRealTimers()
   vi.unstubAllGlobals()
+  askAssistant.mockReset()
 })
 
 describe('ChatWidget', () => {
-  // Adapted for R12/R13: the visitor sees the safe fixed text plus the
-  // profile's email, and the canned questions come back.
-  it("R13: on failure shows the safe error with the profile's email and returns to the FAQ buttons", async () => {
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Network down.')))
+  // Catches the old header, emoji or Font Awesome icons coming back, the
+  // "Ask other questions" mode returning, the input or the Gemini notice
+  // going missing, or a log that does not announce politely.
+  it('opens as ASK_MINA.EXE with an intro line, the four FAQ questions, the question box and the Gemini note, and no emoji or icon glyphs', () => {
     render(<ChatWidget />)
     showChat()
 
-    enterAskMode()
-    typeAndSend('Anyone there?')
+    const text = dialog().textContent
+    expect(text).toContain('ASK_MINA.EXE')
+    expect(text).toContain('Gemini')
+    expect(text).not.toMatch(/\p{Extended_Pictographic}/u)
+    expect(dialog().querySelectorAll('i')).toHaveLength(0)
 
-    expect(
-      await screen.findByText(
-        'The assistant is unavailable right now. You can still use the questions below, or email Mina at person@test.example.'
-      )
-    ).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'What is the test colour?' })).toBeTruthy()
-    expect(screen.queryByLabelText('Ask a question about Mina')).toBeNull()
+    expect(log().getAttribute('aria-live')).toBe('polite')
+    expect(log().textContent.trim()).not.toBe('')
+    expect(faqButtons()).toHaveLength(4)
+    expect(input().maxLength).toBe(MAX_MESSAGE_CHARS)
+    expect(screen.queryByRole('button', { name: /ask other questions/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /back to common questions/i })).toBeNull()
   })
 
-  it("R13: sends only the visitor's own earlier questions as history", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(jsonReply('Reply one.'))
-      .mockResolvedValueOnce(jsonReply('Reply two.'))
-    vi.stubGlobal('fetch', fetchMock)
-    render(<ChatWidget />)
-    showChat()
-    enterAskMode()
-
-    typeAndSend('First?')
-    await screen.findByText('Reply one.')
-    typeAndSend('Second?')
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
-
-    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({
-      message: 'Second?',
-      history: ['First?'],
-    })
-  })
-
-  it('R14 + R16: while the bot is typing, the live log announces it and the buttons stay focusable with aria-disabled', () => {
-    vi.useFakeTimers()
-    render(<ChatWidget />)
-    showChat()
-
-    const log = screen.getByRole('log')
-    expect(log.getAttribute('aria-live')).toBe('polite')
-
-    const canned = screen.getByRole('button', { name: 'What is the test colour?' })
-    const ask = screen.getByRole('button', { name: 'Ask other questions' })
-    fireEvent.click(canned)
-    expect(within(log).getByText('Assistant is typing')).toBeTruthy()
-
-    // R16 (revised): aria-disabled, never the disabled attribute, so the
-    // buttons stay focusable and Chromium does not drop focus to <body>.
-    for (const button of [canned, ask]) {
-      expect({ aria: button.getAttribute('aria-disabled'), disabled: button.hasAttribute('disabled') })
-        .toEqual({ aria: 'true', disabled: false })
-    }
-
-    act(() => {
-      vi.runAllTimers()
-    })
-    expect(screen.queryByText('Assistant is typing')).toBeNull()
-    // Removed outright when typing ends, not left as "false".
-    for (const button of [canned, ask]) {
-      expect(button.hasAttribute('aria-disabled')).toBe(false)
-    }
-  })
-
-  // Also catches the FAQ answer appearing before the typing pause, or not
-  // coming from data/faq.js.
-  it('R16: a canned question is answered from the FAQ data after the typing pause; focus stays on it and a second click while typing adds nothing', async () => {
-    // shouldAdvanceTime: Testing Library's async wrapper waits on a real
-    // setTimeout(0); a fully frozen clock would hang it. The 1 s typing pause
-    // is still far longer than this test's clicks take.
-    vi.useFakeTimers({ shouldAdvanceTime: true })
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-    render(<ChatWidget />)
-    showChat()
-
-    const canned = screen.getByRole('button', { name: 'What is the test colour?' })
-    await user.click(canned)
-    expect(document.activeElement).toBe(canned)
-
-    await user.click(canned)
-    const log = screen.getByRole('log')
-    expect(within(log).getAllByText('What is the test colour?')).toHaveLength(1)
-    expect(within(log).queryByText('The test colour is teal.')).toBeNull()
-
-    act(() => {
-      vi.runAllTimers()
-    })
-    expect(within(log).getAllByText('The test colour is teal.')).toHaveLength(1)
-  })
-
-  // D: the Ask-mode input must not be `disabled` while a reply is pending —
-  // Chromium would drop focus to <body>. readOnly keeps it focusable.
-  it('D: the input stays focused and read-only while waiting, is editable after the reply, and a failure moves focus to the dialog', async () => {
-    const pending = []
-    const fetchMock = vi.fn(
-      () => new Promise((resolve, reject) => pending.push({ resolve, reject }))
-    )
-    vi.stubGlobal('fetch', fetchMock)
+  it('disables Send message while the input is empty or only whitespace, and Enter on whitespace sends nothing', async () => {
     const user = userEvent.setup()
     render(<ChatWidget />)
     showChat()
-    await user.click(screen.getByRole('button', { name: 'Ask other questions' }))
+    const send = screen.getByRole('button', { name: 'Send message' })
+    const before = log().textContent
 
-    const input = screen.getByLabelText('Ask a question about Mina')
-    await user.type(input, 'First?{Enter}')
+    expect(send.disabled).toBe(true)
+    await user.type(input(), '   ')
+    expect(send.disabled).toBe(true)
+    await user.keyboard('{Enter}')
+    expect(log().textContent).toBe(before)
+    expect(askAssistant).not.toHaveBeenCalled()
+    await user.type(input(), 'Hi')
+    expect(send.disabled).toBe(false)
+  })
 
-    // Waiting for the reply.
-    expect({
-      readOnly: input.readOnly,
-      disabled: input.disabled,
-      focused: document.activeElement === input,
-    }).toEqual({ readOnly: true, disabled: false, focused: true })
+  // Catches the answer appearing before the pause, an answer not taken from
+  // faq.js, a FAQ click that spends Gemini quota, or the buttons and input
+  // disappearing once a conversation starts.
+  it('a FAQ question shows as the visitor line, then the typing state, then exactly its FAQ answer, without calling the assistant', async () => {
+    vi.useFakeTimers()
+    render(<ChatWidget />)
+    showChat()
+    const q = questions[0]
 
-    // A second submit while waiting sends nothing.
-    fireEvent.change(input, { target: { value: 'Again?' } })
-    fireEvent.submit(input.closest('form'))
-    expect(fetchMock).toHaveBeenCalledTimes(1)
+    fireEvent.click(faqButton(q))
+    expect(inLog(q.text)).toHaveLength(1)
+    expect(screen.getByText('Assistant is typing')).toBeTruthy()
+    expect(inLog(answers[q.key])).toHaveLength(0)
 
-    // The reply arrives: still focused, editable again.
-    await act(async () => pending[0].resolve(jsonReply('Reply one.')))
-    await screen.findByText('Reply one.')
-    expect({ readOnly: input.readOnly, focused: document.activeElement === input }).toEqual({
-      readOnly: false,
-      focused: true,
-    })
+    await settle()
+    expect(inLog(answers[q.key])).toHaveLength(1)
+    expect(screen.queryByText('Assistant is typing')).toBeNull()
+    expect(askAssistant).not.toHaveBeenCalled()
+    expect(faqButtons()).toHaveLength(4)
+    expect(input()).toBeTruthy()
+  })
 
-    // The next request fails: Ask mode closes and focus goes to the dialog.
-    await user.clear(input)
-    await user.type(input, 'Second?{Enter}')
-    await act(async () => pending[1].reject(new TypeError('Failed to fetch')))
-    await screen.findByText(/The assistant is unavailable right now\./)
-    expect(screen.queryByLabelText('Ask a question about Mina')).toBeNull()
-    expect(document.activeElement).toBe(screen.getByRole('dialog'))
+  // The YOU> / MINA> tags are aria-hidden. Catches the hidden spoken names
+  // going missing, so a screen reader hears the lines with no speaker.
+  it('every line in the log starts with a spoken speaker name: "You:" for the visitor, "Mina\'s assistant:" for replies', async () => {
+    vi.useFakeTimers()
+    render(<ChatWidget />)
+    showChat()
+    const q = questions[0]
+
+    fireEvent.click(faqButton(q))
+    await settle()
+
+    expect(log().textContent).toContain(`You: ${q.text}`)
+    expect(log().textContent).toContain(`Mina's assistant: ${answers[q.key]}`)
+  })
+
+  // Catches the conversation moving into ChatWindow (which unmounts on
+  // close), so minimizing the chat would wipe it.
+  it('keeps the conversation when the chat is closed and reopened', async () => {
+    vi.useFakeTimers()
+    render(<ChatWidget />)
+    showChat()
+    const q = questions[0]
+    fireEvent.click(faqButton(q))
+    await settle()
+
+    act(() => closeChat())
+    showChat()
+
+    expect(inLog(q.text)).toHaveLength(1)
+    expect(inLog(answers[q.key])).toHaveLength(1)
+  })
+
+  // aria-disabled, never `disabled`: Chromium drops focus to <body> when the
+  // focused button becomes disabled. Catches that, and a second question
+  // slipping in while the first is still being answered.
+  it('while a FAQ answer is pending the buttons are aria-disabled, keep focus and ignore clicks', async () => {
+    const user = setUpUser()
+    render(<ChatWidget />)
+    showChat()
+    const [first, second] = questions
+
+    await user.click(faqButton(first))
+    expect(document.activeElement).toBe(faqButton(first))
+    expect(
+      faqButtons().map((b) => ({ aria: b.getAttribute('aria-disabled'), disabled: b.hasAttribute('disabled') }))
+    ).toEqual(questions.map(() => ({ aria: 'true', disabled: false })))
+
+    await user.click(faqButton(second))
+    await settle()
+
+    expect(inLog(second.text)).toHaveLength(0)
+    expect(inLog(answers[second.key])).toHaveLength(0)
+    expect(inLog(answers[first.key])).toHaveLength(1)
+    expect(faqButtons().every((b) => b.getAttribute('aria-disabled') !== 'true')).toBe(true)
+    // The last button clicked still has focus once the answer lands (it was
+    // not re-mounted or disabled out from under the keyboard).
+    expect(document.activeElement).toBe(faqButton(second))
+  })
+
+  // Catches assistant text leaking into the history (a visitor could then
+  // put words in the model's mouth), chosen FAQ questions being left out,
+  // the question not being trimmed, the input not clearing, or the reply not
+  // being shown.
+  it("a typed question clears the input and is sent trimmed with every earlier visitor line, chosen or typed, then the reply is shown", async () => {
+    const user = setUpUser()
+    askAssistant.mockResolvedValueOnce('Reply one.').mockResolvedValueOnce('Reply two.')
+    render(<ChatWidget />)
+    showChat()
+
+    await user.click(faqButton(questions[0]))
+    await settle()
+    await user.type(input(), '  First?  {Enter}')
+    expect(input().value).toBe('')
+    expect(inLog('First?')).toHaveLength(1)
+    await settle()
+    await user.type(input(), 'Second?{Enter}')
+    await settle()
+
+    expect(askAssistant.mock.calls).toEqual([
+      ['First?', [questions[0].text]],
+      ['Second?', [questions[0].text, 'First?']],
+    ])
+    expect(inLog('Reply one.')).toHaveLength(1)
+    expect(inLog('Reply two.')).toHaveLength(1)
+  })
+
+  // readOnly, not disabled: a disabled input drops focus to <body>.
+  it('the input stays focused and read-only while waiting, ignores a second submit, and is editable after the reply', async () => {
+    const user = setUpUser()
+    const pending = []
+    askAssistant.mockImplementation(() => new Promise((resolve) => pending.push(resolve)))
+    render(<ChatWidget />)
+    showChat()
+
+    await user.type(input(), 'First?{Enter}')
+    expect({ readOnly: input().readOnly, disabled: input().disabled, focused: document.activeElement === input() })
+      .toEqual({ readOnly: true, disabled: false, focused: true })
+
+    fireEvent.change(input(), { target: { value: 'Again?' } })
+    fireEvent.submit(input().closest('form'))
+    expect(askAssistant).toHaveBeenCalledTimes(1)
+
+    await act(async () => pending[0]('Reply one.'))
+    await settle()
+    expect(inLog('Reply one.')).toHaveLength(1)
+    expect({ readOnly: input().readOnly, focused: document.activeElement === input() })
+      .toEqual({ readOnly: false, focused: true })
+  })
+
+  // The main change of this phase. Catches the server's message, or any
+  // "unavailable" wording, reaching the visitor, the local answer not being
+  // used, and focus leaving the input.
+  it('when the assistant fails, answers from local data with no error text and keeps focus in the input', async () => {
+    const user = setUpUser()
+    askAssistant.mockRejectedValueOnce(new Error('Too many messages — give it a minute.'))
+    render(<ChatWidget />)
+    showChat()
+
+    await user.type(input(), 'Who is Mina?{Enter}')
+    await settle()
+
+    expect(inLog(answers.who)).toHaveLength(1)
+    expect(dialog().textContent).not.toContain('Too many messages')
+    expect(dialog().textContent).not.toMatch(/unavailable/i)
+    expect(document.activeElement).toBe(input())
+  })
+
+  // Catches a dead end for questions the local data cannot answer, and the
+  // widget retrying Gemini (and its quota) on every message after a failure.
+  it('after one failure, an unmatched question gets the email-and-questions fallback and the next question does not call the assistant', async () => {
+    const user = setUpUser()
+    askAssistant.mockRejectedValue(new Error('The assistant is unavailable right now.'))
+    render(<ChatWidget />)
+    showChat()
+
+    const before = log().textContent
+    await user.type(input(), 'zzzz qqqq{Enter}')
+    await settle()
+    const added = log().textContent.slice(before.length)
+    expect(added).toContain(FAKE_EMAIL)
+    expect(added).toMatch(/question/i)
+
+    await user.type(input(), 'Who is Mina?{Enter}')
+    await settle()
+    expect(inLog(answers.who)).toHaveLength(1)
+    expect(askAssistant).toHaveBeenCalledTimes(1)
+  })
+
+  // Catches the widget never trying Gemini again after one failure (a single
+  // blip would leave the visitor on local answers for the whole visit), and
+  // a window much shorter than a minute. Fake clock: the failure lands at
+  // about 0 s; the next question goes at about 52 s (still local), the last
+  // at about 64 s (Gemini again).
+  it('after a failure, typed questions stay local for a minute, then the assistant is tried again', async () => {
+    const user = setUpUser()
+    askAssistant
+      .mockRejectedValueOnce(new Error('The assistant is unavailable right now.'))
+      .mockResolvedValue('Back online.')
+    render(<ChatWidget />)
+    showChat()
+    await user.type(input(), 'Who is Mina?{Enter}')
+    await settle()
+
+    await act(() => vi.advanceTimersByTimeAsync(50_000))
+    await user.type(input(), 'What is his GPA?{Enter}')
+    await settle()
+    expect(askAssistant).toHaveBeenCalledTimes(1)
+
+    await act(() => vi.advanceTimersByTimeAsync(10_000))
+    await user.type(input(), 'Still there?{Enter}')
+    await settle()
+    expect(askAssistant).toHaveBeenCalledTimes(2)
+    expect(inLog('Back online.')).toHaveLength(1)
   })
 
   // Catches the launcher going missing or doubling up, a name that drops the
@@ -229,16 +336,5 @@ describe('ChatWidget', () => {
     showChat()
 
     expect(await axeViolations(container)).toEqual([])
-  })
-
-  it('R17: labels the assistant as AI in the header and in the Ask-mode intro', () => {
-    render(<ChatWidget />)
-    showChat()
-
-    expect(within(screen.getByRole('dialog')).getByText('AI assistant')).toBeTruthy()
-    expect(screen.queryByText('online')).toBeNull()
-
-    enterAskMode()
-    expect(screen.getByText(ASK_INTRO)).toBeTruthy()
   })
 })

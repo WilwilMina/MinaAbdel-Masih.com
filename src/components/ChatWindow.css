@@ -1,0 +1,336 @@
+/* ─── Chat Window ─────────────────────────────────────────────
+   The open chat, drawn as a terminal: title bar, scrolling log,
+   quick-question buttons, prompt line. (The launcher button is styled in
+   ChatWidget.css.)
+   ───────────────────────────────────────────────────────────── */
+
+/* ─── Window ──────────────────────────────────────────────────
+   A terminal: green frame, hard pixel shadow, square corners. */
+.chat-window {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 1200;
+  width: 440px;
+  max-width: calc(100vw - 2.5rem);
+  height: 640px;
+  max-height: calc(100vh - 2.5rem);
+  max-height: calc(100dvh - 2.5rem);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  border: var(--border-w) solid var(--green);
+  box-shadow: 0 0 0 2px var(--bg), 8px 8px 0 2px var(--border-dim);
+  font-family: var(--font-body);
+  animation: chatBoot 0.18s steps(3, end) both;
+}
+
+/* The window takes focus on open (tabindex="-1") so its label is read out;
+   it is a container, not a control, so it draws no ring of its own. */
+.chat-window:focus {
+  outline: none;
+}
+
+@keyframes chatBoot {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ─── Title bar ─────────────────────────────────────────────── */
+.chat-bar {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  flex: none;
+  background: var(--green);
+  color: var(--bg);
+}
+
+.chat-bar-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.65rem 0.8rem;
+  font-family: var(--font-ui);
+  font-size: 0.8125rem;
+  line-height: 1;
+}
+
+.chat-bar-title .pixel-icon {
+  height: 1.1rem;
+  width: calc(1.1rem * var(--icon-ratio, 1));
+}
+
+.chat-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  min-height: 42px;
+  color: var(--bg);
+  border-left: var(--border-w) solid var(--bg);
+  transition: background var(--ease), color var(--ease);
+}
+
+.chat-close .pixel-icon {
+  height: 0.6rem;
+  width: calc(0.6rem * var(--icon-ratio, 1));
+}
+
+.chat-close:hover {
+  background: var(--bg);
+  color: var(--green);
+}
+
+/* Amber on green is too faint for a focus ring, so these two controls turn
+   dark when focused and carry the ring inside their own edge. */
+.chat-close:focus-visible,
+.chat-send:focus-visible {
+  background: var(--bg);
+  color: var(--amber);
+  outline-offset: -3px;
+}
+
+/* ─── Log ───────────────────────────────────────────────────── */
+.chat-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.9rem 0.85rem 1rem;
+  /* Faint scanlines, like a CRT. */
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 3px,
+    color-mix(in srgb, var(--green) 4%, transparent) 3px 4px
+  );
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-mid) transparent;
+}
+
+.chat-boot {
+  margin: 0 0 0.9rem;
+  font-family: var(--font-ui);
+  font-size: 0.6875rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.chat-log {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+/* One line of the conversation: who is speaking, then what they said. */
+.chat-line {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  column-gap: 0.4rem;
+  margin: 0;
+  font-size: var(--text-small);
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.chat-who {
+  padding-top: 0.32rem;
+  font-family: var(--font-ui);
+  font-size: 0.6875rem;
+  line-height: 1.3;
+  color: var(--green);
+}
+
+.chat-line.user .chat-who,
+.chat-line.user .chat-text {
+  color: var(--amber);
+}
+
+.chat-text {
+  /* Model replies can contain line breaks and "- " list lines: keep them. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* The block cursor shown while the assistant is working on a reply. */
+.chat-cursor {
+  display: inline-block;
+  width: 0.6em;
+  height: 1.1em;
+  margin-top: 0.2em;
+  background: var(--green);
+  animation: chatBlink 0.9s steps(1, end) infinite;
+}
+
+@keyframes chatBlink {
+  50% { opacity: 0; }
+}
+
+/* ─── Quick questions ───────────────────────────────────────── */
+.chat-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  flex: none;
+  padding: 0.6rem 0.75rem 0.75rem;
+  background: var(--surface);
+  border-top: var(--border-w) solid var(--border-dim);
+}
+
+.chat-options-label {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  color: var(--muted);
+}
+
+.chat-option {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  min-height: 40px;
+  padding: 0.5rem 0.6rem;
+  text-align: left;
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  line-height: 1.3;
+  color: var(--text);
+  background: var(--bg);
+  border: 2px solid var(--border-mid);
+  transition: background var(--ease), color var(--ease), border-color var(--ease);
+}
+
+.chat-option .pixel-icon {
+  height: 0.6rem;
+  width: calc(0.6rem * var(--icon-ratio, 1));
+  color: var(--amber);
+}
+
+.chat-option:not([aria-disabled='true']):hover {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--bg);
+}
+
+.chat-option:not([aria-disabled='true']):hover .pixel-icon {
+  color: var(--bg);
+}
+
+/* While a reply is on its way the buttons stay put and stay focusable (so a
+   keyboard user's place is not lost) but ignore presses. aria-disabled, not
+   :disabled: a browser blurs a button the moment it becomes disabled. */
+.chat-option[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ─── Prompt line ───────────────────────────────────────────── */
+.chat-input-row {
+  display: flex;
+  align-items: stretch;
+  flex: none;
+  background: var(--bg);
+  border-top: var(--border-w) solid var(--green);
+}
+
+.chat-prompt {
+  display: flex;
+  align-items: center;
+  padding: 0 0.1rem 0 0.75rem;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  line-height: 1;
+  color: var(--green);
+}
+
+.chat-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.8rem 0.5rem;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-body);
+  /* 16px: anything smaller makes iPhones zoom the page on focus. */
+  font-size: 1rem;
+  caret-color: var(--green);
+  caret-shape: block;
+}
+
+.chat-input:focus-visible {
+  outline-offset: -3px;
+}
+
+.chat-input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.chat-send {
+  flex: none;
+  padding: 0 0.9rem;
+  background: var(--green);
+  color: var(--bg);
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  line-height: 1;
+  transition: background var(--ease), color var(--ease);
+}
+
+.chat-send:not(:disabled):hover {
+  background: var(--amber);
+}
+
+.chat-send:disabled {
+  background: var(--inset);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.chat-note {
+  flex: none;
+  margin: 0;
+  padding: 0.4rem 0.75rem 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--muted);
+  background: var(--surface);
+  border-top: 2px solid var(--border-dim);
+}
+
+/* ─── Very short screens (a phone on its side, heavy zoom) ─────
+   The log keeps a usable height and the whole window scrolls, so the
+   questions, the prompt line and the note can always be reached. */
+@media (max-height: 500px) {
+  .chat-window {
+    overflow-y: auto;
+  }
+
+  .chat-body {
+    flex: 1 0 8rem;
+  }
+}
+
+/* ─── Phones: the terminal takes the whole screen ─────────────
+   (ChatWindow.jsx makes the page behind it inert at this same width.) */
+@media (max-width: 480px) {
+  .chat-window {
+    /* Pinned to both edges, not "100vw": that unit counts the page's
+       scrollbar, which would push the window off the left of the screen. */
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    max-width: none;
+    height: 100vh;
+    height: 100dvh;
+    max-height: none;
+    box-shadow: none;
+  }
+
+  .chat-close {
+    width: 52px;
+    min-height: 48px;
+  }
+}

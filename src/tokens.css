@@ -45,15 +45,4 @@
 
   /* Motion */
   --ease:          0.12s steps(2, end);
-
-  /* ─── Names from before the redesign ──────────────────────────
-     Sections that have not been converted yet (Contact, Footer, Chat) still
-     read these. They point at the new palette
-     so those sections change colour now; each name goes away when its last
-     user is converted. */
-  --surface-2:     var(--inset);
-  --accent:        var(--green);
-  --accent-2:      var(--amber);
-  --border:        var(--border-dim);
-  --font:          var(--font-body);
 }

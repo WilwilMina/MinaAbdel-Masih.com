@@ -271,8 +271,11 @@ describe('SkillsSection — content', () => {
 
   /* Catches the old "Tech Stack" / "Skills & Tools" headings coming back, a
      removed skill (Microsoft Office, Google Workspace, Eclipse ...) coming
-     back as a pill, a skill going missing, or a pill losing its icon. */
-  it('shows the INVENTORY label, a SKILLS heading and the nine stack skills as pills, in order, each with an icon', async () => {
+     back as a pill, a skill going missing, or a pill losing its icon. R3:
+     the icon sits beside the visible label, so it must be aria-hidden or a
+     screen reader may read out its private-use glyph. These pills are the
+     only Font Awesome icons left on the site. */
+  it('shows the INVENTORY label, a SKILLS heading and the nine stack skills as pills, in order, each with an aria-hidden icon', async () => {
     const { container } = await renderNarrow()
 
     expect(screen.getByText('INVENTORY')).toBeTruthy()
@@ -290,9 +293,10 @@ describe('SkillsSection — content', () => {
       'Git',
       'Claude Code',
     ])
-    const withIcon = [...container.querySelectorAll('.skill-pill')].filter((pill) =>
-      /\bfa-/.test(pill.querySelector('i')?.className ?? '')
-    )
+    const withIcon = [...container.querySelectorAll('.skill-pill')].filter((pill) => {
+      const icon = pill.querySelector('i')
+      return /\bfa-/.test(icon?.className ?? '') && icon.getAttribute('aria-hidden') === 'true'
+    })
     expect(withIcon).toHaveLength(9)
   })
 
