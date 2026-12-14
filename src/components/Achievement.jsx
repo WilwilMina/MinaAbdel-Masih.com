@@ -1,17 +1,21 @@
 /*
   Achievement — the banner shown once every project has been opened: a
   congratulation, a resume button, Reset (start the scoreboard over) and
-  Close. It waits for the project window to close before appearing, and can
-  be reopened from the scoreboard's bonus button.
+  Close. It waits for the project window (and the secret terminal, which
+  covers the whole screen) to close before appearing, and can be reopened
+  from the scoreboard's bonus button. A visitor who has found an easter egg
+  (lib/secrets.js) gets one more line saying so.
   Keyboard: the banner takes focus when it appears, Escape closes it, and
   focus goes back to wherever it was before.
   A burst of pixel confetti plays when it appears, except under reduced
   motion, where no confetti is rendered at all.
-  Mounted once in App.jsx. Reads the progress store and data/bio.js; no props.
+  Mounted once in App.jsx. Reads the progress and secrets stores and
+  data/bio.js; no props.
 */
 import { useEffect, useRef } from 'react'
 import { bio } from '../data/bio.js'
 import { dismissBonus, resetProgress, useProgress } from '../lib/progress.js'
+import { useSecrets } from '../lib/secrets.js'
 import { usePrefersReducedMotion } from '../lib/usePrefersReducedMotion.js'
 import ExternalLink from './ExternalLink.jsx'
 import './Achievement.css'
@@ -32,8 +36,9 @@ const PIECES = Array.from({ length: 24 }, (_, i) => {
 
 function Achievement() {
   const { bonusOpen, openId, total } = useProgress()
+  const { found, terminalOpen } = useSecrets()
   const reducedMotion = usePrefersReducedMotion()
-  const shown = bonusOpen && openId === null
+  const shown = bonusOpen && openId === null && !terminalOpen
   const bannerRef = useRef(null)
   const returnFocusRef = useRef(null)
 
@@ -73,7 +78,7 @@ function Achievement() {
       {/* Always in the page, so screen readers announce the banner when it
           appears. Empty the rest of the time. */}
       <div role="status" className="visually-hidden">
-        {shown ? `Achievement unlocked: all ${total} projects explored.` : ''}
+        {shown ? `Achievement unlocked: all ${total} projects explored.${found ? ' And you found a secret.' : ''}` : ''}
       </div>
 
       {shown && (
@@ -91,6 +96,7 @@ function Achievement() {
             <p className="achievement-text">
               You've seen everything. You now know more than my recruiter does.
             </p>
+            {found && <p className="achievement-secret">…and you found a secret.</p>}
 
             <div className="achievement-actions">
               <ExternalLink href={bio.resume} className="btn btn-primary">

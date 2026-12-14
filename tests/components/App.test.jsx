@@ -5,10 +5,12 @@
    Every child component is replaced by an empty marker so this stays fast and
    needs no IntersectionObserver, matchMedia or WebGL stubs. Only the order
    and presence of the sections is under test here; each section has its own
-   file. */
-import { describe, expect, it, vi } from 'vitest'
-import { render } from '@testing-library/react'
+   file. The exceptions are the two easter-egg overlays (SecretTerminal,
+   CivicDriveBy), kept real for the last describe. */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, render, screen } from '@testing-library/react'
 import App from '../../src/App.jsx'
+import { closeTerminal, driveBy, openTerminal } from '../../src/lib/secrets.js'
 
 const { marker } = vi.hoisted(() => ({
   marker: (name) => async () => {
@@ -38,10 +40,14 @@ describe('App', () => {
   })
 
   // Catches the modal or banner being dropped, mounted twice, or nested in <main>.
+  // Only the markers and <main> are listed: the two easter-egg overlays are
+  // real components here (see the next describe) and draw their own markup.
   it('mounts Nav, the achievement banner, main, Footer, ChatWidget and the project modal, in that order', () => {
     const { container } = render(<App />)
 
-    const top = [...container.children].map((el) => el.dataset.block ?? el.tagName.toLowerCase())
+    const top = [...container.querySelectorAll(':scope > [data-block], :scope > main')].map(
+      (el) => el.dataset.block ?? el.tagName.toLowerCase()
+    )
     expect(top).toEqual(['Nav', 'Achievement', 'main', 'Footer', 'ChatWidget', 'ProjectModal'])
   })
 
@@ -49,5 +55,49 @@ describe('App', () => {
     const { container } = render(<App />)
 
     expect(container.querySelector('canvas')).toBeNull()
+  })
+})
+
+/* SecretTerminal and CivicDriveBy are left real: they are what the easter
+   eggs need App to mount, and each draws nothing until its store says so.
+   This file never resets modules, so the store imported above is the same
+   instance App's components read. The dialog stand-ins match
+   ProjectModal.test.jsx. */
+describe('App easter-egg overlays', () => {
+  beforeEach(() => {
+    HTMLDialogElement.prototype.showModal = vi.fn(function () {
+      this.setAttribute('open', '')
+    })
+    HTMLDialogElement.prototype.close = vi.fn(function () {
+      if (!this.hasAttribute('open')) return
+      this.removeAttribute('open')
+      this.dispatchEvent(new Event('close'))
+    })
+  })
+  afterEach(() => {
+    delete HTMLDialogElement.prototype.showModal
+    delete HTMLDialogElement.prototype.close
+  })
+
+  // Catches SecretTerminal not being mounted (sudo and the logo would flip
+  // the store and nothing would appear), mounted twice, or put inside <main>.
+  it('mounts the secret terminal once, outside main: openTerminal() shows the SECRET MODE UNLOCKED dialog', () => {
+    const { container } = render(<App />)
+
+    act(() => openTerminal())
+
+    const dialogs = screen.getAllByRole('dialog', { name: 'SECRET MODE UNLOCKED' })
+    expect(dialogs).toHaveLength(1)
+    expect(container.querySelector('main').contains(dialogs[0])).toBe(false)
+    act(() => closeTerminal())
+  })
+
+  // Catches CivicDriveBy not being mounted, or mounted twice (two cars).
+  it('mounts the Civic drive-by once: driveBy() draws one car', () => {
+    const { container } = render(<App />)
+
+    act(() => driveBy())
+
+    expect(container.querySelectorAll('svg.civic-drive')).toHaveLength(1)
   })
 })

@@ -1,6 +1,7 @@
 /*
   Nav — the bar fixed to the top of the page.
   - Left: the CRT logo and the MINA.EXE wordmark, linking back to the top.
+    Five quick clicks on it open the secret terminal (lib/secrets.js).
   - Right: WORK, SKILLS, ABOUT, CONTACT, in the same order as the page
     (the list lives in data/nav.js; the footer shows it too).
   - Below 720px the links move into a menu (#nav-menu) opened by the
@@ -14,6 +15,7 @@ import { useEffect, useState } from 'react'
 import Logo from './Logo.jsx'
 import ScoreHud from './ScoreHud.jsx'
 import { sections as LINKS } from '../data/nav.js'
+import { logoClicked } from '../lib/secrets.js'
 import './Nav.css'
 
 // Every block the scroll-spy watches. The hero and the quote box have no link
@@ -45,6 +47,13 @@ function Nav() {
   }, [])
 
   const closeMenu = () => setMenuOpen(false)
+  const clickLogo = (event) => {
+    closeMenu()
+    // Five quick clicks open the secret terminal. That click must not also
+    // follow the link: jumping to #hero would take keyboard focus away from
+    // the terminal's typing box.
+    if (logoClicked()) event.preventDefault()
+  }
   const isActive = (link) => activeId === link.href.slice(1)
 
   // The same links are rendered twice: inline for wide screens, and inside
@@ -66,7 +75,7 @@ function Nav() {
   return (
     <nav id="main-nav" aria-label="Main">
       <div className="nav-inner">
-        <a href="#hero" className="nav-logo-link" onClick={closeMenu}>
+        <a href="#hero" className="nav-logo-link" onClick={clickLogo}>
           <Logo />
           <span className="nav-wordmark">MINA.EXE</span>
           <span className="visually-hidden">, back to top</span>

@@ -112,3 +112,77 @@ describe('Achievement', () => {
     expect(await axeViolations(document.body)).toEqual([])
   })
 })
+
+/* The banner and the easter eggs (lib/secrets.js). That store is module
+   state with no reset, and "found" is read from localStorage on load, so each
+   test imports Achievement, progress and secrets afresh (vi.resetModules)
+   after the outer beforeEach has emptied localStorage. */
+describe('Achievement and the easter eggs', () => {
+  let FreshAchievement
+  let progress
+  let secrets
+
+  beforeEach(async () => {
+    vi.resetModules()
+    ;[{ default: FreshAchievement }, progress, secrets] = await Promise.all([
+      import('../../src/components/Achievement.jsx'),
+      import('../../src/lib/progress.js'),
+      import('../../src/lib/secrets.js'),
+    ])
+  })
+
+  function finishAndClose() {
+    act(() => {
+      ALL_IDS.forEach(progress.openProject)
+      progress.closeProject()
+    })
+  }
+
+  const banner = () => screen.getByRole('heading', { name: TITLE }).closest('section')
+
+  // Catches the line showing for everyone (it would be a lie) and its
+  // absence being only an accident of the order the tests run in.
+  it('does not mention a secret when none was found', () => {
+    render(<FreshAchievement />)
+
+    finishAndClose()
+
+    expect(banner().textContent).not.toMatch(/found a secret/i)
+  })
+
+  // Catches the banner not reading the secrets store.
+  it('adds "…and you found a secret." when a secret was found', () => {
+    act(() => secrets.driveBy())
+    render(<FreshAchievement />)
+
+    finishAndClose()
+
+    expect(banner().textContent).toMatch(/and you found a secret/i)
+  })
+
+  // The banner itself is not a live region. Catches screen-reader users
+  // hearing the achievement without the line sighted visitors see.
+  it('announces the find too: the status reads "... explored. And you found a secret."', () => {
+    act(() => secrets.driveBy())
+    render(<FreshAchievement />)
+
+    finishAndClose()
+
+    expect(screen.getByRole('status').textContent).toBe(
+      'Achievement unlocked: all 10 projects explored. And you found a secret.'
+    )
+  })
+
+  // Catches the banner (which takes focus) popping up over the secret
+  // terminal, e.g. after "open" there explores the last project.
+  it('waits while the secret terminal is open, and appears once it closes', () => {
+    render(<FreshAchievement />)
+    act(() => secrets.openTerminal())
+
+    finishAndClose()
+    expect(screen.queryByRole('heading', { name: TITLE })).toBeNull()
+
+    act(() => secrets.closeTerminal())
+    expect(screen.getByRole('heading', { name: TITLE })).toBeTruthy()
+  })
+})

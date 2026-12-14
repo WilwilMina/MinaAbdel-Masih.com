@@ -21,8 +21,8 @@
    The current folder is read from the `.chat-prompt` element rather than the
    whole window, because echoed command lines in the log may also show a
    prompt. */
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import ChatWidget from '../../src/components/ChatWidget.jsx'
 import { closeChat, openChat } from '../../src/lib/chatUi.js'
@@ -625,6 +625,112 @@ describe('ChatWidget terminal commands', () => {
     showChat()
 
     expect(visibleTextOutsideLog().join(' ')).toMatch(/\bhelp\b/i)
+  })
+})
+
+/* The chat's easter eggs: "sudo" opens the secret terminal, "1342" or
+   "vroom" sends the Civic driving by. Both are spotted in the browser and
+   never reach the assistant or the network (fetch is stubbed only to prove
+   that).
+
+   The secrets store (lib/secrets.js) is module state with no reset, so each
+   test imports the widget, the chat-UI store and the secrets store afresh
+   (vi.resetModules). The mocked modules above (assistant, progress, bio)
+   stay the same objects across the reset, so `askAssistant` here is the
+   one the fresh widget calls. */
+describe('ChatWidget easter eggs', () => {
+  let FreshWidget
+  let chatUi
+  let secrets
+
+  beforeEach(async () => {
+    // "Found a secret" is saved; a fresh store would read the last test's.
+    localStorage.clear()
+    vi.resetModules()
+    vi.stubGlobal('fetch', vi.fn())
+    ;[{ default: FreshWidget }, chatUi, secrets] = await Promise.all([
+      import('../../src/components/ChatWidget.jsx'),
+      import('../../src/lib/chatUi.js'),
+      import('../../src/lib/secrets.js'),
+    ])
+  })
+  afterEach(() => {
+    act(() => chatUi?.closeChat())
+  })
+
+  /* Renders the fresh widget, opens it and watches the secrets store. */
+  function openFresh() {
+    const state = renderHook(() => secrets.useSecrets()).result
+    render(<FreshWidget />)
+    act(() => chatUi.openChat())
+    return state
+  }
+
+  // Catches sudo being sent to Gemini (or answered with the "not a command"
+  // path), the line not being echoed, and the terminal not opening.
+  it.each(['sudo', 'sudo rm -rf /'])(
+    'typing "%s" echoes it, prints "Access granted. Entering secret mode..." and opens the secret terminal, with no network call',
+    async (line) => {
+      const user = userEvent.setup()
+      const state = openFresh()
+
+      await enter(user, line)
+
+      const text = log().textContent
+      expect(text).toContain(line)
+      expect(text).toContain('Access granted. Entering secret mode...')
+      expect(text.indexOf(line)).toBeLessThan(text.indexOf('Access granted'))
+      expect(state.current.terminalOpen).toBe(true)
+      expect(askAssistant).not.toHaveBeenCalled()
+      expect(fetch).not.toHaveBeenCalled()
+    }
+  )
+
+  // Catches the trigger going to Gemini, the reply waiting behind the typing
+  // pause, the store not being told, or the visitor's line missing.
+  it.each(['1342', '1-3-4-2', 'vroom'])(
+    'typing "%s" shows the visitor line, then at once "Firing order confirmed.", sends the Civic by and counts as a find, with no network call',
+    async (line) => {
+      const user = userEvent.setup()
+      const state = openFresh()
+      expect(state.current).toMatchObject({ drives: 0, found: false })
+
+      await enter(user, line)
+
+      const text = log().textContent
+      expect(text).toContain(`You: ${line}`)
+      expect(text).toContain("Mina's assistant: Firing order confirmed.")
+      expect(text.indexOf(`You: ${line}`)).toBeLessThan(text.indexOf('Firing order confirmed.'))
+      expect(screen.queryByText('Assistant is typing')).toBeNull()
+      expect(state.current).toMatchObject({ drives: 1, found: true, terminalOpen: false })
+      expect(askAssistant).not.toHaveBeenCalled()
+      expect(fetch).not.toHaveBeenCalled()
+    }
+  )
+
+  // "vroom" is said to the assistant, not run as a command. Catches it being
+  // echoed as a command line ("~> vroom") instead of the visitor's YOU> line.
+  it('shows "vroom" as the visitor\'s YOU> line, not after a folder prompt', async () => {
+    const user = userEvent.setup()
+    openFresh()
+
+    await enter(user, 'vroom')
+
+    expect(lineOf('vroom').querySelector('[aria-hidden="true"]').textContent).toBe('YOU>')
+  })
+
+  // Catches "vroom" being sent to Gemini as something the visitor asked
+  // (it is shown as a YOU> line, so it would be swept into the history).
+  it('the vroom exchange is left out of the history sent with a later question', async () => {
+    const user = setUpUser()
+    askAssistant.mockResolvedValue('Reply.')
+    openFresh()
+
+    await enter(user, 'vroom')
+    await enter(user, 'What has he shipped?')
+    await settle()
+
+    expect(askAssistant.mock.calls).toEqual([['What has he shipped?', []]])
   })
 })
 

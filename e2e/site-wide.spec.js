@@ -1,12 +1,15 @@
 /* Real-browser checks across the whole site: the things jsdom cannot show
    (computed CSS, real keyboard focus, real network requests).
 
-   Reduced motion is requested for every test except the 3D one, so the
-   skills section stays on its pills and nothing here depends on WebGL.
+   Reduced motion is requested for every test except the 3D one and the
+   Civic drive-by (which needs its animation to run), so the skills section
+   stays on its pills and no other test depends on WebGL.
    Nothing submits the contact form or types a question into the chat (only
-   its FAQ buttons are used), so no test reaches the Google Sheet or Gemini. */
+   its FAQ buttons and the local easter-egg triggers are used), so no test
+   reaches the Google Sheet or Gemini. */
 import { expect, test } from '@playwright/test'
 import { answers, questions } from '../src/data/faq.js'
+import { allProjects } from '../src/data/projects.js'
 
 test.use({ reducedMotion: 'reduce' })
 
@@ -105,7 +108,8 @@ test('Enter on the first featured card opens its project and counts it; Escape c
   await page.goto('/')
 
   const card = page.locator('#projects article').first().getByRole('button')
-  const dialog = page.locator('dialog')
+  // The page has two <dialog>s: this one and the secret terminal.
+  const dialog = page.locator('dialog.project-modal')
 
   await card.focus()
   await page.keyboard.press('Enter')
@@ -147,4 +151,74 @@ test('a canned chat question chosen by keyboard keeps focus while the bot types'
 
   await expect(chat.getByText(answers[question.key], { exact: true })).toBeVisible()
   await expect(option).toBeFocused()
+})
+
+/* Easter eggs. Both triggers are spotted in the browser, so neither test may
+   send anything to /api/chat (which `vite preview` does not serve anyway: a
+   request there would still show up below). Only a real browser can show
+   the nested native dialogs, Escape closing only the top one, focus moving
+   in and back, and a CSS animation actually ending. */
+function watchChatApi(page) {
+  const hits = []
+  page.on('request', (req) => {
+    if (new URL(req.url()).pathname === '/api/chat') hits.push(req.url())
+  })
+  return hits
+}
+
+async function typeInChat(page, line) {
+  await page.getByRole('button', { name: /open chat/i }).click()
+  const chatInput = page.getByLabel('Ask a question about Mina')
+  await chatInput.fill(line)
+  await chatInput.press('Enter')
+  return chatInput
+}
+
+test('sudo in the chat opens the secret terminal; open clarity shows the project over it; Escape closes only the project; exit returns to the chat input', async ({ page }) => {
+  const apiHits = watchChatApi(page)
+  const clarity = allProjects.find((p) => p.id === 'clarity')
+  await page.goto('/')
+
+  const chatInput = await typeInChat(page, 'sudo')
+
+  const terminal = page.getByRole('dialog', { name: 'SECRET MODE UNLOCKED' })
+  const command = page.getByRole('textbox', { name: 'Terminal command' })
+  await expect(terminal).toBeVisible()
+  await expect(terminal.getByRole('heading', { name: 'SECRET MODE UNLOCKED' })).toBeVisible()
+  await expect(command).toBeFocused()
+
+  await page.keyboard.type('open clarity')
+  await page.keyboard.press('Enter')
+  const project = page.getByRole('dialog', { name: clarity.title, exact: true })
+  await expect(project).toBeVisible()
+
+  await page.keyboard.press('Escape')
+  await expect(project).toBeHidden()
+  await expect(terminal).toBeVisible()
+  // Keyboard-only: focus comes back to the command box, so "exit" can be typed.
+  await expect(command).toBeFocused()
+
+  await page.keyboard.type('exit')
+  await page.keyboard.press('Enter')
+  await expect(terminal).toBeHidden()
+  await expect(chatInput).toBeFocused()
+  expect(apiHits).toEqual([])
+})
+
+test.describe('easter eggs with motion', () => {
+  test.use({ reducedMotion: 'no-preference' })
+
+  test('vroom in the chat replies "Firing order confirmed." and the Civic drives by once, then is gone', async ({ page }) => {
+    const apiHits = watchChatApi(page)
+    await page.goto('/')
+
+    await typeInChat(page, 'vroom')
+
+    const chat = page.getByRole('dialog', { name: "Mina's assistant" })
+    await expect(chat.getByText('Firing order confirmed.', { exact: true })).toBeVisible()
+    const car = page.locator('svg.civic-drive')
+    await expect(car).toHaveCount(1)
+    await expect(car).toHaveCount(0, { timeout: 6_000 })
+    expect(apiHits).toEqual([])
+  })
 })

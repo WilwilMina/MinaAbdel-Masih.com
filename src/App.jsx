@@ -2,6 +2,7 @@
   App — the page, top to bottom. The nav links follow the same order as the
   sections inside <main>. The achievement banner and the project detail
   window are mounted once here, because anything on the page can trigger them.
+  So are the two easter eggs: the secret terminal and the Civic drive-by.
 */
 import Nav from './components/Nav.jsx'
 import Achievement from './components/Achievement.jsx'
@@ -14,6 +15,8 @@ import ContactForm from './components/ContactForm.jsx'
 import Footer from './components/Footer.jsx'
 import ChatWidget from './components/ChatWidget.jsx'
 import ProjectModal from './components/ProjectModal.jsx'
+import SecretTerminal from './components/SecretTerminal.jsx'
+import CivicDriveBy from './components/CivicDriveBy.jsx'
 
 function App() {
   return (
@@ -30,7 +33,9 @@ function App() {
       </main>
       <Footer />
       <ChatWidget />
+      <SecretTerminal />
       <ProjectModal />
+      <CivicDriveBy />
     </>
   )
 }

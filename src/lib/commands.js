@@ -13,6 +13,11 @@
     clear    true to empty the screen
     open     { project: id } or { url } for the caller to open
 
+  A third argument, { explored }, is a list of project ids already opened.
+  When it is given, listing the projects folder prints a checklist, one
+  project per line: "[x] clarity" or "[ ] clarity". The secret terminal
+  (lib/secretCommands.js) uses that; the chat does not.
+
   `cwd` is HOME or PROJECTS. Nothing here touches the network or the page;
   the caller (lib/useChatSession.js) carries out `open`.
 
@@ -73,8 +78,11 @@ function resolve(rawPath, cwd) {
   return FILES.includes(clean) ? { file: clean } : null
 }
 
-const listing = (dir) =>
-  dir === PROJECTS ? allProjects.map((p) => p.id).join('  ') : ['projects/', ...FILES].join('  ')
+function listing(dir, explored) {
+  if (dir !== PROJECTS) return ['projects/', ...FILES].join('  ')
+  if (!explored) return allProjects.map((p) => p.id).join('  ')
+  return allProjects.map((p) => `${explored.includes(p.id) ? '[x]' : '[ ]'} ${p.id}`).join('\n')
+}
 
 const readProject = (p) =>
   [
@@ -99,10 +107,10 @@ const COMMANDS = {
   whoami: () => ({ output: 'guest. Type "cat about.txt" to meet Mina.' }),
   clear: () => ({ output: '', clear: true }),
 
-  ls: (arg, cwd) => {
+  ls: (arg, cwd, { explored } = {}) => {
     const target = arg ? resolve(arg, cwd) : { dir: cwd }
     if (!target) return { output: `ls: ${arg}: no such file or folder` }
-    if (target.dir) return { output: listing(target.dir) }
+    if (target.dir) return { output: listing(target.dir, explored) }
     return { output: target.file ?? target.project.id }
   },
 
@@ -137,10 +145,12 @@ const COMMANDS = {
   },
 }
 
+export const COMMAND_NAMES = Object.keys(COMMANDS)
+
 // Commands that take no argument only count when typed on their own.
 const BARE = ['help', 'pwd', 'whoami', 'clear']
 
-export function runCommand(input, cwd = HOME) {
+export function runCommand(input, cwd = HOME, options = {}) {
   // "cd.." without the space is a common slip; read it as "cd ..".
   const words = String(input).trim().replace(/^cd\.\./i, 'cd ..').split(/\s+/)
   const name = words[0].toLowerCase()
@@ -152,5 +162,5 @@ export function runCommand(input, cwd = HOME) {
   // A question mark means it was a question, not a path.
   if (args[0]?.includes('?')) return null
 
-  return COMMANDS[name](args[0], cwd)
+  return COMMANDS[name](args[0], cwd, options)
 }

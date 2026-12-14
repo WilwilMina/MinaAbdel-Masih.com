@@ -7,7 +7,9 @@
               'bot'   MINA> then the reply
               'user'  YOU> then the visitor's question
               'cmd'   a typed command, after the folder it was typed in
-                      ("~/projects> ls")
+                      ("~/projects> ls"). With `root: true` the prompt
+                      ends in "#", as a root shell's does (the secret
+                      terminal).
               'out'   what a command printed: no speaker, kept as typed so
                       lists line up. With `hidden: true` it is read out by
                       screen readers but not shown.
@@ -43,7 +45,7 @@ function ChatLine({ msg, typing = false }) {
     )
   }
 
-  const tag = msg.who === 'cmd' ? `${msg.prompt}>` : SPEAKER[msg.who].tag
+  const tag = msg.who === 'cmd' ? `${msg.prompt}${msg.root ? '#' : '>'}` : SPEAKER[msg.who].tag
   const name = msg.who === 'bot' ? SPEAKER.bot.name : SPEAKER.user.name
 
   return (

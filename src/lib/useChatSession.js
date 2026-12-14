@@ -15,6 +15,10 @@
   is run in the browser and never sent anywhere. Commands are not part of
   the conversation: they are left out of the history given to the AI.
 
+  Two typed lines are easter eggs (lib/secrets.js) and also stay in the
+  browser: "sudo" opens the secret terminal, and the Civic's firing order
+  ("1342", or "vroom") sends a pixel Civic across the screen.
+
   Returns { messages, waiting, cwd, choose, ask }. `cwd` is the folder the
   prompt is in. Each message is { who, text }, where `who` is 'bot', 'user',
   'cmd' (a typed command; `prompt` holds the folder it was typed in) or
@@ -28,7 +32,8 @@ import { answers } from '../data/faq.js'
 import { askAssistant } from './assistant.js'
 import { HOME, runCommand } from './commands.js'
 import { localAnswer } from './localAnswers.js'
-import { openProject } from './progress.js'
+import { driveBy, openTerminal, secretFor } from './secrets.js'
+import { carryOut, commandLines } from './terminal.js'
 
 const INTRO = "Hi, I'm Mina's assistant. Pick a question below, or type your own."
 const NO_ANSWER = `I don't have an answer for that one. Try one of the question buttons below, or email Mina at ${bio.email}.`
@@ -69,22 +74,32 @@ export function useChatSession() {
   }
 
   const run = (text, result) => {
-    if (result.clear) {
-      setMessages([line('out', 'Screen cleared.', { hidden: true })])
-    } else {
-      const added = [line('cmd', text, { prompt: cwd })]
-      if (result.output) added.push(line('out', result.output))
-      if (result.cwd) added.push(line('out', `Now in ${result.cwd}`, { hidden: true }))
-      setMessages((prev) => [...prev, ...added])
-    }
+    const lines = commandLines(text, result, cwd, line)
+    setMessages((prev) => (result.clear ? lines : [...prev, ...lines]))
     if (result.cwd) setCwd(result.cwd)
-    if (result.open?.project) openProject(result.open.project)
-    if (result.open?.url) window.open(result.open.url, '_blank', 'noopener')
+    carryOut(result)
   }
 
   const ask = async (raw) => {
     const text = raw.trim()
     if (!text || waiting) return
+
+    const secret = secretFor(text)
+    if (secret === 'terminal') {
+      run(text, { output: 'Access granted. Entering secret mode...' })
+      openTerminal()
+      return
+    }
+    if (secret === 'civic') {
+      // Marked as an egg so it is not sent to the AI as an earlier question.
+      setMessages((prev) => [
+        ...prev,
+        line('user', text, { egg: true }),
+        line('bot', 'Firing order confirmed.'),
+      ])
+      driveBy()
+      return
+    }
 
     const command = runCommand(text, cwd)
     if (command) {
@@ -92,8 +107,8 @@ export function useChatSession() {
       return
     }
 
-    // Everything the visitor sent before, typed or chosen; never bot text.
-    const earlier = messages.filter((m) => m.who === 'user').map((m) => m.text)
+    // Everything the visitor asked before, typed or chosen; never bot text.
+    const earlier = messages.filter((m) => m.who === 'user' && !m.egg).map((m) => m.text)
     add('user', text)
 
     if (Date.now() < localUntil.current) {

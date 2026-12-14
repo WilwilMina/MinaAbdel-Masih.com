@@ -48,6 +48,14 @@
   margin-bottom: 1.1rem;
 }
 
+/* The extra line for a visitor who found an easter egg: it tucks up under
+   the sentence above so the two read as one thought. */
+.achievement-secret {
+  margin-top: -0.6rem;
+  margin-bottom: 1.1rem;
+  color: var(--amber);
+}
+
 .achievement-actions {
   display: flex;
   flex-wrap: wrap;

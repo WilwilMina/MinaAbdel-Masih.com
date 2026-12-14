@@ -1,0 +1,27 @@
+/* ─── CivicDriveBy ────────────────────────────────────────────
+   The pixel Civic easter egg: starts off the left edge, crosses the bottom
+   of the screen once and leaves on the right. Above everything, including
+   the chat (which fills the screen on a phone), but clicks pass through.
+   ───────────────────────────────────────────────────────────── */
+.civic-drive {
+  position: fixed;
+  left: 0;
+  bottom: 0.5rem;
+  z-index: 1400;
+  /* Three screen pixels per drawn pixel. */
+  width: 144px;
+  height: 48px;
+  fill: var(--green);
+  pointer-events: none;
+  /* Stepped, so it moves in small jumps like an old game sprite. */
+  animation: civicDrive 3.2s steps(64, end) both;
+}
+
+.civic-light {
+  fill: var(--amber);
+}
+
+@keyframes civicDrive {
+  from { transform: translateX(-160px); }
+  to   { transform: translateX(100vw); }
+}

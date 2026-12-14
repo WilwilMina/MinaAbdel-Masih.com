@@ -12,6 +12,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import { allProjects, projectLinks } from '../data/projects.js'
 import { closeProject, useProgress } from '../lib/progress.js'
+import { closeTerminal } from '../lib/secrets.js'
 import './ProjectModal.css'
 
 function ProjectModal() {
@@ -46,6 +47,9 @@ function ProjectModal() {
   // the Contact section the link scrolls to. The timer lets the dialog give
   // focus back to the card first, so this is the last word.
   const goToContact = () => {
+    // The project may have been opened from the secret terminal, which
+    // covers the page: leave it first, or the jump to Contact is invisible.
+    closeTerminal()
     closeProject()
     // If this was the last project, the achievement banner is about to take
     // focus instead; leave it there.

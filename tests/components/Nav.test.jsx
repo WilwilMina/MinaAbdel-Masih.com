@@ -8,7 +8,7 @@
    mobile menu is aria-hidden while closed, so its links are found with
    { hidden: true }. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import Nav from '../../src/components/Nav.jsx'
 import { axeViolations } from '../helpers/axe.js'
@@ -135,6 +135,19 @@ describe('Nav', () => {
     expect(menu.getAttribute('aria-hidden')).toBe('true')
   })
 
+  // Catches the logo jumping to the top while the open menu stays over the
+  // page on a phone.
+  it('R12: clicking the logo closes the mobile menu', async () => {
+    render(<Nav />)
+    const toggle = screen.getByRole('button', { name: 'Toggle navigation menu' })
+    await userEvent.click(toggle)
+
+    await userEvent.click(screen.getByRole('link', { name: /back to top/i }))
+
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(document.getElementById('nav-menu').getAttribute('aria-hidden')).toBe('true')
+  })
+
   // Catches the scoreboard being dropped from the nav (it has no other home).
   it('shows the projects-explored scoreboard inside the nav', () => {
     render(<Nav />)
@@ -151,5 +164,79 @@ describe('Nav', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Toggle navigation menu' }))
 
     expect(await axeViolations(container)).toEqual([])
+  })
+})
+
+/* The logo easter egg: five quick clicks on the logo open the secret
+   terminal. The click count and the terminal live in lib/secrets.js at
+   module level with no reset, so each test imports Nav and the store afresh
+   (vi.resetModules). Clicks come from user-event in real time, a few
+   milliseconds apart, well inside the 3-second window, except where a test
+   sets the clock itself; the timing rules are covered in
+   tests/lib/secrets.test.js. */
+describe('Nav logo easter egg', () => {
+  let FreshNav
+  let secrets
+
+  beforeEach(async () => {
+    vi.resetModules()
+    ;[{ default: FreshNav }, secrets] = await Promise.all([
+      import('../../src/components/Nav.jsx'),
+      import('../../src/lib/secrets.js'),
+    ])
+  })
+  afterEach(() => vi.restoreAllMocks())
+
+  const logo = () => screen.getByRole('link', { name: /back to top/i })
+
+  async function clickLogo(times) {
+    const user = userEvent.setup()
+    const state = renderHook(() => secrets.useSecrets()).result
+    render(<FreshNav />)
+    for (let i = 0; i < times; i += 1) await user.click(logo())
+    return state
+  }
+
+  // Catches the logo never reporting its clicks to the store.
+  it('five quick clicks on the logo open the secret terminal', async () => {
+    const state = await clickLogo(5)
+
+    expect(state.current.terminalOpen).toBe(true)
+  })
+
+  // Catches the logo opening the terminal on an ordinary click or two (it is
+  // also the "back to top" link people click on purpose).
+  it('four quick clicks do not', async () => {
+    const state = await clickLogo(4)
+
+    expect(state.current.terminalOpen).toBe(false)
+  })
+
+  // fireEvent returns false when the handler called preventDefault. Catches
+  // every logo click being held back (the logo stops working as a "back to
+  // top" link) or the opening click following the link (the jump to #hero
+  // takes focus away from the terminal's command box).
+  it('ordinary logo clicks follow the link; only the click that opens the terminal is held back', () => {
+    render(<FreshNav />)
+
+    const followed = [1, 2, 3, 4, 5].map(() => fireEvent.click(logo()))
+
+    expect(followed).toEqual([true, true, true, true, false])
+  })
+
+  // Catches the nav passing a fixed time (or none) to the click counter, so
+  // five slow clicks a second apart would still count as quick.
+  it('five clicks spread over four seconds do not open the terminal', () => {
+    let now = 50_000
+    vi.spyOn(Date, 'now').mockImplementation(() => now)
+    const state = renderHook(() => secrets.useSecrets()).result
+    render(<FreshNav />)
+
+    for (let i = 0; i < 5; i += 1) {
+      fireEvent.click(logo())
+      now += 1000
+    }
+
+    expect(state.current.terminalOpen).toBe(false)
   })
 })

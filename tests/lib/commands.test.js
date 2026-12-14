@@ -26,7 +26,7 @@
      only     the result's keys, exactly
      same     [input, cwd] whose result this one must equal */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { HOME, PROJECTS, runCommand } from '../../src/lib/commands.js'
+import { COMMAND_NAMES, HOME, PROJECTS, runCommand } from '../../src/lib/commands.js'
 import { allProjects } from '../../src/data/projects.js'
 import { paragraphs } from '../../src/data/about.js'
 import { bio } from '../../src/data/bio.js'
@@ -277,5 +277,66 @@ describe('runCommand', () => {
     }
 
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
+/* The { explored } option (used by the secret terminal): listing the projects
+   folder becomes a checklist, one project per line in allProjects order.
+   Expected strings are written out by hand. `explored` is given out of
+   order on purpose, so a list that follows `explored` instead of the
+   projects' own order fails. */
+describe('runCommand with { explored }', () => {
+  const EXPLORED = ['world-cup', 'clarity']
+  const CHECKLIST = [
+    '[x] clarity',
+    '[ ] civic',
+    '[ ] pullup',
+    '[ ] apt',
+    '[ ] rooted',
+    '[ ] stress-test',
+    '[ ] stock-intraday',
+    '[ ] ugrep',
+    '[x] world-cup',
+    '[ ] access-control',
+  ].join('\n')
+
+  // Catches a missing or swapped mark, a project dropped from the list, the
+  // list following the explored order, or only one of the three ways to list
+  // the folder getting the checklist.
+  it('lists the projects folder as a [x]/[ ] checklist, from inside it or by path', () => {
+    const got = [
+      runCommand('ls', PROJECTS, { explored: EXPLORED }),
+      runCommand('ls projects', HOME, { explored: EXPLORED }),
+      runCommand('ls ~/projects', HOME, { explored: EXPLORED }),
+    ].map((result) => result?.output)
+
+    expect(got).toEqual([CHECKLIST, CHECKLIST, CHECKLIST])
+  })
+
+  // Catches an empty list being read as "no option" (falling back to the
+  // plain listing) instead of "nothing explored yet".
+  it('marks every project [ ] when explored is an empty list', () => {
+    const got = runCommand('ls', PROJECTS, { explored: [] })
+
+    expect(got?.output).toBe(CHECKLIST.replaceAll('[x]', '[ ]'))
+  })
+
+  // Guards the chat: without the option, the listing stays the one-line
+  // list it was, and the home folder never becomes a checklist.
+  it('without the option the projects listing is unchanged, and the home listing ignores it', () => {
+    expect(runCommand('ls', PROJECTS).output).toBe(
+      'clarity  civic  pullup  apt  rooted  stress-test  stock-intraday  ugrep  world-cup  access-control'
+    )
+    expect(runCommand('ls', HOME, { explored: EXPLORED })).toEqual(runCommand('ls', HOME))
+  })
+})
+
+describe('COMMAND_NAMES', () => {
+  // Catches a command missing from the exported list, or "sudo" (the secret
+  // trigger) being made a normal command, which would stop it reaching the
+  // easter-egg check.
+  it('names the eight chat commands and not sudo, and sudo is still not a command', () => {
+    expect([...(COMMAND_NAMES ?? [])].sort()).toEqual(['cat', 'cd', 'clear', 'help', 'ls', 'open', 'pwd', 'whoami'])
+    expect(runCommand('sudo', HOME)).toBeNull()
   })
 })
