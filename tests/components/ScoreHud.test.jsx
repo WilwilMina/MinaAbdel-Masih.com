@@ -1,7 +1,8 @@
 /* ScoreHud: the "projects explored" scoreboard in the nav. Ten segments (one
    lit per explored project, hidden from screen readers), the count as text,
    and a hint that turns into a bonus button once every project is explored.
-   Driven by the real progress store. Its axe check runs as part of Nav's. */
+   The chat launcher lives in ChatWidget, not here. Driven by the real
+   progress store. Its axe check runs as part of Nav's. */
 import { beforeEach, describe, expect, it } from 'vitest'
 import { act, render, renderHook, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -19,9 +20,10 @@ beforeEach(() => {
 })
 
 describe('ScoreHud', () => {
-  // Catches segments that do not follow the store, or a strip read aloud as
-  // ten empty items.
-  it('lights one hidden segment per explored project and shows the count', () => {
+  // Catches segments that do not follow the store, a strip read aloud as ten
+  // empty items, or the old chat launcher left behind in the HUD (it would
+  // be a second launcher next to ChatWidget's).
+  it('lights one hidden segment per explored project and shows the count, with no chat launcher', () => {
     const { container } = render(<ScoreHud />)
 
     act(() => {
@@ -35,6 +37,8 @@ describe('ScoreHud', () => {
     expect(segs.every((s) => s.closest('[aria-hidden="true"]'))).toBe(true)
     expect(container.textContent).toContain('PROJECTS EXPLORED')
     expect(container.textContent).toContain('2 / 10')
+    expect(container.querySelector('#chat-launcher')).toBeNull()
+    expect(container.textContent).not.toContain('ASK_MINA.EXE')
   })
 
   // Catches the bonus button showing early, or a finished visitor having no

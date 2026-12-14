@@ -25,10 +25,12 @@ test('R1/R2: icons are self-hosted and render their glyphs', async ({ page, base
 
   await page.goto('/')
 
-  // One solid and one brands icon, both in the contact panel. The hero has
-  // no icons any more, so the panel is opened to put them on the page.
-  await page.locator('#contact').getByRole('button', { name: 'Contact Me' }).click()
-  for (const selector of ['#contact i.fa-solid.fa-file-arrow-down', '#contact i.fa-brands.fa-linkedin']) {
+  // One solid and one brands icon. The hero, Contact and the footer have no
+  // icons any more: the solid one is in the chat window (opened from the
+  // bottom-right launcher), the brands one on a skills pill (reduced motion keeps
+  // the skills section on its pills).
+  await page.getByRole('button', { name: /open chat/i }).click()
+  for (const selector of ['.chat-window i.fa-solid.fa-chevron-down', '#skills i.fa-brands.fa-python']) {
     const readGlyph = () =>
       page.locator(selector).evaluate((el) => {
         const s = getComputedStyle(el, '::before')
@@ -137,20 +139,21 @@ test('Enter on the first featured card opens its project and counts it; Escape c
   await expect(card).toBeFocused()
 })
 
-test('the contact panel opens from "Contact Me" and its fields have visible labels', async ({ page }) => {
+test('the contact fields are visible without any click, each with a visible label', async ({ page }) => {
   await page.goto('/')
 
   const contact = page.locator('#contact')
-  await contact.getByRole('button', { name: 'Contact Me' }).click()
+  await contact.scrollIntoViewIfNeeded()
 
   for (const label of ['Name', 'Email', 'Message']) {
+    await expect(contact.locator('label', { hasText: label }).first()).toBeVisible()
     await expect(contact.getByLabel(label, { exact: true })).toBeVisible()
   }
 })
 
 test('a canned chat question chosen by keyboard keeps focus while the bot types', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Open chat' }).click()
+  await page.getByRole('button', { name: /open chat/i }).click()
 
   const chat = page.getByRole('dialog', { name: "Mina's assistant" })
   const question = questions[0]

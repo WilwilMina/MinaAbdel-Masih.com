@@ -38,10 +38,17 @@ function Achievement() {
 
   // Runs an action that hides the banner, then puts focus back where it was
   // (the card or scoreboard button the visitor came from), so it is not lost.
+  // The check waits one tick: Reset removes the scoreboard's bonus button, and
+  // if focus came from there it goes to the first project instead.
   const leave = (action) => {
     const target = returnFocusRef.current
     action()
-    if (target && target !== document.body && target.isConnected) target.focus()
+    setTimeout(() => {
+      const usable = target && target !== document.body && target.isConnected
+      const next = usable ? target : document.querySelector('#projects button')
+      // preventScroll: handing focus back must not jump the page.
+      next?.focus({ preventScroll: true })
+    }, 0)
   }
 
   useEffect(() => {

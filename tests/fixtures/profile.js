@@ -18,7 +18,6 @@ export const bio = {
   seeking: 'Test internships',
   interests: 'Writing tests.',
   email: 'person@test.example',
-  phone: '555-010-0199',
   linkedin: 'https://linkedin.example/in/test-person',
   github: 'https://github.example/test-person',
   site: 'https://test.example',

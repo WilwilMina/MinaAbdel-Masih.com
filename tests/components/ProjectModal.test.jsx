@@ -94,9 +94,11 @@ describe('ProjectModal', () => {
     expect(heading(dialog, /dev note/i)).toBeNull()
   })
 
-  // Catches a dead "#" link, or the window staying open over Contact after
-  // the jump.
-  it('points a private course project at Contact, and following that link closes the window', async () => {
+  // Catches a dead "#" link, the window staying open over Contact after the
+  // jump, or keyboard focus being left behind on <body> once the window
+  // (and the link inside it) is gone.
+  it('points a private course project at Contact; following that link closes the window and then focuses Contact', async () => {
+    render(<section id="contact" tabIndex={-1} aria-label="Contact" />)
     const { dialog } = renderOpen('ugrep')
     const links = within(dialog).getAllByRole('link')
     expect(links).toHaveLength(1)
@@ -104,8 +106,11 @@ describe('ProjectModal', () => {
     expect(links[0].getAttribute('href')).toBe('#contact')
 
     await userEvent.click(links[0])
+    // Flush the zero-delay timer that hands focus over.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
 
     expect(dialog.hasAttribute('open')).toBe(false)
+    expect(document.activeElement).toBe(document.getElementById('contact'))
   })
 
   // The button only clears the store; the dialog closing proves the store ->

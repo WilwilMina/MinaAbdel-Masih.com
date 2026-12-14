@@ -1,31 +1,62 @@
 /* ─── Chat Widget ─────────────────────────────────────────────
-   Floating support-style assistant in the bottom-right corner.
-   FAB → window with header, scrollable body of bubbles, and the
-   question buttons. Themed dark with teal accents.
+   The launcher button in the bottom-right corner, and the chat window it
+   opens: header, scrollable body of bubbles, and the question buttons.
+   (The window keeps its older look until the chat phase restyles it.)
    ───────────────────────────────────────────────────────────── */
 
-/* ─── FAB ───────────────────────────────────────────────────── */
-.chat-fab {
+/* ─── Launcher ──────────────────────────────────────────────────
+   A square retro button: pixel speech bubble plus "ASK_MINA.EXE". The dark
+   ring around it keeps it readable when it passes over page content. */
+.chat-launcher {
   position: fixed;
-  bottom: 1.5rem;
-  right: 1.5rem;
+  right: 1.25rem;
+  bottom: 1.25rem;
   z-index: 1200;
-  width: 58px;
-  height: 58px;
-  border-radius: 50%;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  font-size: 1.5rem;
-  color: #0a0918;
-  background: var(--accent);
-  box-shadow: 0 10px 30px rgba(45, 226, 182, 0.35);
+  gap: 0.6rem;
+  min-height: 48px;
+  padding: 0 0.9rem;
+  background: var(--green);
+  color: var(--bg);
+  border: var(--border-w) solid var(--bg);
+  box-shadow: 0 0 0 2px var(--green), 6px 6px 0 2px var(--border-mid);
+  font-family: var(--font-ui);
+  font-size: 0.8125rem;
+  line-height: 1;
   transition: transform var(--ease), box-shadow var(--ease);
 }
 
-.chat-fab:hover {
-  transform: translateY(-3px) scale(1.05);
-  box-shadow: 0 14px 36px rgba(45, 226, 182, 0.45);
+.chat-launcher:hover {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 2px var(--green), 4px 4px 0 2px var(--border-mid);
+}
+
+.chat-launcher .pixel-icon {
+  height: 1.3rem;
+  width: calc(1.3rem * var(--icon-ratio, 1));
+}
+
+/* On anything narrower than a wide laptop the button shrinks to the icon
+   alone, so it covers as little of the page as possible. The label stays in
+   the page for screen readers. */
+@media (max-width: 1100px) {
+  .chat-launcher {
+    width: 48px;
+    padding: 0;
+    justify-content: center;
+    right: 1rem;
+    bottom: 1rem;
+  }
+
+  .chat-launcher-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 /* ─── Window ────────────────────────────────────────────────── */
@@ -376,9 +407,5 @@
     right: 0.75rem;
     max-width: calc(100vw - 1.5rem);
     height: calc(100vh - 1.5rem);
-  }
-  .chat-fab {
-    bottom: 1rem;
-    right: 1rem;
   }
 }

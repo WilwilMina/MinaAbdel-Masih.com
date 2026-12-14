@@ -1,5 +1,5 @@
 /* R4 — the back-to-top button jumps instead of gliding under reduced motion.
-   (Footer.test.jsx covers the email link; this file covers motion only.) */
+   (Footer.test.jsx covers the footer's content; this file covers motion only.) */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'

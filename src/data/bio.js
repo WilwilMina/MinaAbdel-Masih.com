@@ -3,9 +3,9 @@
 
    Two readers:
      the site       Hero, ContactForm, Footer and ChatWidget render the contact
-                    fields (email, phone, linkedin, github, resume).
+                    fields (email, linkedin, github, resume).
      the assistant  api/chat.js builds its prompt from `bio`, `experience` and
-                    `notes`. It does not use `phone` or `resume`.
+                    `notes`. It does not use `resume`.
 
    Every line must be true and already public on the site; the assistant is
    instructed never to state anything outside its context. */
@@ -23,7 +23,6 @@ export const bio = {
   interests:
     'Full-stack development, applied AI, and building products that solve real problems.',
   email: 'minarouma@gmail.com',
-  phone: '984-298-9201',
   linkedin: 'https://www.linkedin.com/in/mina-abdel-masih-93a443217',
   github: 'https://github.com/WilwilMina',
   site: 'https://MinaAbdel-Masih.com',

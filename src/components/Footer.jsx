@@ -1,12 +1,13 @@
 /*
-  Footer — two-tier layout:
-    Top tier — brand (logo + name + tagline) on the left; nav links, email,
-               and social icons on the right.
-    Divider, then a bottom bar — auto-updating copyright + "Built with" note.
-  Includes a back-to-top button that smooth-scrolls to the top of the page,
-  or jumps straight there when the visitor prefers reduced motion.
+  Footer — a "CONTINUE?" sign-off: the section links again (the same list the
+  nav uses, data/nav.js), a back-to-top button, one line about how the site
+  was built, and the copyright with the current year.
+  The back-to-top button smooth-scrolls to the top of the page, or jumps
+  straight there when the visitor prefers reduced motion.
+  No props.
 */
-import { bio } from '../data/bio.js'
+import PixelIcon from './PixelIcon.jsx'
+import { sections } from '../data/nav.js'
 import usePrefersReducedMotion from '../lib/usePrefersReducedMotion.js'
 import './Footer.css'
 
@@ -21,31 +22,27 @@ function Footer() {
   return (
     <footer id="footer">
       <div className="footer-inner">
-        <button className="back-to-top" onClick={scrollToTop} aria-label="Back to top">
-          <i className="fa-solid fa-arrow-up" aria-hidden="true"></i>
-        </button>
-
-        {/* Top tier */}
         <div className="footer-top">
-          <div className="footer-brand">
-            <img src="/images/logo-mark.webp" className="footer-logo" alt="Mina Abdel-Masih logo" />
-            <div>
-              <div className="footer-name">Mina Abdel-Masih</div>
-              <div className="footer-tagline">Computer Science @ NC State · AI &amp; Software Engineering</div>
-            </div>
-          </div>
+          <p className="footer-continue">CONTINUE?</p>
 
-          <a className="footer-email" href={`mailto:${bio.email}`}>
-            <i className="fa-solid fa-envelope" aria-hidden="true"></i> {bio.email}
-          </a>
+          <nav aria-label="Footer">
+            <ul className="footer-links">
+              {sections.map((link) => (
+                <li key={link.href}>
+                  <a href={link.href}>{link.label}</a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <button type="button" className="back-to-top" onClick={scrollToTop} aria-label="Back to top">
+            <PixelIcon name="up" />
+          </button>
         </div>
 
-        <div className="footer-divider"></div>
-
-        {/* Bottom bar */}
         <div className="footer-bottom">
+          <span>This site: React + Vite, hand-tuned</span>
           <span>&copy; {year} Mina Abdel-Masih</span>
-          <span className="footer-built">Built with React + Vite</span>
         </div>
       </div>
     </footer>

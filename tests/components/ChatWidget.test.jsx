@@ -1,12 +1,18 @@
 /* The chat widget's canned questions and answers come from data/faq.js, and
    its "something went wrong" fallback gives the profile's email.
 
+   While closed the widget renders only its ASK_MINA.EXE launcher. Whether it
+   is open lives in the chat-UI store (src/lib/chatUi.js); most tests open it
+   with openChat(), the focus test with the launcher. The store is module
+   state, so it is closed again after every test.
+
    fetch is replaced in the tests that need it, so nothing here reaches
    /api/chat or Gemini. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import ChatWidget from '../../src/components/ChatWidget.jsx'
+import { closeChat, openChat } from '../../src/lib/chatUi.js'
 import { axeViolations } from '../helpers/axe.js'
 
 vi.mock('../../src/data/bio.js', () => import('../fixtures/profile.js'))
@@ -18,7 +24,7 @@ vi.mock('../../src/data/faq.js', () => ({
 const ASK_INTRO =
   "Go ahead — ask me anything about Mina's work, skills, or background. Replies here are AI-generated and your question is sent to Google's Gemini, so check anything important with Mina."
 
-const openChat = () => fireEvent.click(screen.getByRole('button', { name: 'Open chat' }))
+const showChat = () => act(() => openChat())
 const enterAskMode = () =>
   fireEvent.click(screen.getByRole('button', { name: 'Ask other questions' }))
 const typeAndSend = (text) => {
@@ -35,31 +41,18 @@ const jsonReply = (reply) =>
   })
 
 afterEach(() => {
+  act(() => closeChat())
   vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
 describe('ChatWidget', () => {
-  it('answers a canned question from the FAQ data once the typing pause ends', () => {
-    vi.useFakeTimers()
-    render(<ChatWidget />)
-    openChat()
-
-    fireEvent.click(screen.getByRole('button', { name: 'What is the test colour?' }))
-    expect(screen.queryByText('The test colour is teal.')).toBeNull()
-
-    act(() => {
-      vi.runAllTimers()
-    })
-    expect(screen.getByText('The test colour is teal.')).toBeTruthy()
-  })
-
   // Adapted for R12/R13: the visitor sees the safe fixed text plus the
   // profile's email, and the canned questions come back.
   it("R13: on failure shows the safe error with the profile's email and returns to the FAQ buttons", async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Network down.')))
     render(<ChatWidget />)
-    openChat()
+    showChat()
 
     enterAskMode()
     typeAndSend('Anyone there?')
@@ -80,7 +73,7 @@ describe('ChatWidget', () => {
       .mockResolvedValueOnce(jsonReply('Reply two.'))
     vi.stubGlobal('fetch', fetchMock)
     render(<ChatWidget />)
-    openChat()
+    showChat()
     enterAskMode()
 
     typeAndSend('First?')
@@ -97,7 +90,7 @@ describe('ChatWidget', () => {
   it('R14 + R16: while the bot is typing, the live log announces it and the buttons stay focusable with aria-disabled', () => {
     vi.useFakeTimers()
     render(<ChatWidget />)
-    openChat()
+    showChat()
 
     const log = screen.getByRole('log')
     expect(log.getAttribute('aria-live')).toBe('polite')
@@ -124,14 +117,16 @@ describe('ChatWidget', () => {
     }
   })
 
-  it('R16: after picking a canned question, focus stays on it and a second click while typing adds nothing', async () => {
+  // Also catches the FAQ answer appearing before the typing pause, or not
+  // coming from data/faq.js.
+  it('R16: a canned question is answered from the FAQ data after the typing pause; focus stays on it and a second click while typing adds nothing', async () => {
     // shouldAdvanceTime: Testing Library's async wrapper waits on a real
     // setTimeout(0); a fully frozen clock would hang it. The 1 s typing pause
     // is still far longer than this test's clicks take.
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     render(<ChatWidget />)
-    await user.click(screen.getByRole('button', { name: 'Open chat' }))
+    showChat()
 
     const canned = screen.getByRole('button', { name: 'What is the test colour?' })
     await user.click(canned)
@@ -140,6 +135,7 @@ describe('ChatWidget', () => {
     await user.click(canned)
     const log = screen.getByRole('log')
     expect(within(log).getAllByText('What is the test colour?')).toHaveLength(1)
+    expect(within(log).queryByText('The test colour is teal.')).toBeNull()
 
     act(() => {
       vi.runAllTimers()
@@ -157,7 +153,7 @@ describe('ChatWidget', () => {
     vi.stubGlobal('fetch', fetchMock)
     const user = userEvent.setup()
     render(<ChatWidget />)
-    await user.click(screen.getByRole('button', { name: 'Open chat' }))
+    showChat()
     await user.click(screen.getByRole('button', { name: 'Ask other questions' }))
 
     const input = screen.getByLabelText('Ask a question about Mina')
@@ -192,34 +188,52 @@ describe('ChatWidget', () => {
     expect(document.activeElement).toBe(screen.getByRole('dialog'))
   })
 
-  it('R15: moves focus into the dialog on open, and back to "Open chat" on Escape or Minimize', async () => {
+  // Catches the launcher going missing or doubling up, a name that drops the
+  // visible text, a Font Awesome icon or a stale aria-expanded coming back,
+  // the launcher staying rendered over the open window, and focus dropping
+  // to <body> on close. The launcher is re-queried after each close because
+  // it is unmounted while the chat is open.
+  it('R15: closed, only the ASK_MINA.EXE launcher renders; focus moves into the dialog on open and back to the launcher on Escape or Minimize', async () => {
     const user = userEvent.setup()
-    render(<ChatWidget />)
+    const { container } = render(<ChatWidget />)
+    const launcher = () => screen.getByRole('button', { name: /ASK_MINA\.EXE.*open chat/i })
 
-    await user.click(screen.getByRole('button', { name: 'Open chat' }))
+    expect(container.children).toHaveLength(1)
+    expect(container.firstElementChild).toBe(launcher())
+    expect({
+      id: launcher().id,
+      hasExpanded: launcher().hasAttribute('aria-expanded'),
+      svgs: [...launcher().querySelectorAll('svg')].map((s) => s.getAttribute('aria-hidden')),
+      icons: launcher().querySelectorAll('i').length,
+    }).toEqual({ id: 'chat-launcher', hasExpanded: false, svgs: ['true'], icons: 0 })
+
+    await user.click(launcher())
+    expect(screen.queryByRole('button', { name: /open chat/i })).toBeNull()
     expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true)
 
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Open chat' }))
+    expect(document.activeElement).toBe(launcher())
 
-    await user.click(screen.getByRole('button', { name: 'Open chat' }))
+    await user.click(launcher())
+    expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true)
     await user.click(screen.getByRole('button', { name: 'Minimize chat' }))
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Open chat' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(launcher())
   })
 
   // The one axe check for this component: catches an unnamed dialog or
   // control, invalid ARIA on the log, or a broken role structure.
   it('has no axe violations when open', async () => {
     const { container } = render(<ChatWidget />)
-    openChat()
+    showChat()
 
     expect(await axeViolations(container)).toEqual([])
   })
 
   it('R17: labels the assistant as AI in the header and in the Ask-mode intro', () => {
     render(<ChatWidget />)
-    openChat()
+    showChat()
 
     expect(within(screen.getByRole('dialog')).getByText('AI assistant')).toBeTruthy()
     expect(screen.queryByText('online')).toBeNull()

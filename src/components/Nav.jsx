@@ -1,7 +1,8 @@
 /*
   Nav — the bar fixed to the top of the page.
   - Left: the CRT logo and the MINA.EXE wordmark, linking back to the top.
-  - Right: WORK, SKILLS, ABOUT, CONTACT, in the same order as the page.
+  - Right: WORK, SKILLS, ABOUT, CONTACT, in the same order as the page
+    (the list lives in data/nav.js; the footer shows it too).
   - Below 720px the links move into a menu (#nav-menu) opened by the
     hamburger button, which names it through aria-controls.
   - Under the links sits the scoreboard row (<ScoreHud />).
@@ -12,14 +13,8 @@
 import { useEffect, useState } from 'react'
 import Logo from './Logo.jsx'
 import ScoreHud from './ScoreHud.jsx'
+import { sections as LINKS } from '../data/nav.js'
 import './Nav.css'
-
-const LINKS = [
-  { href: '#projects', label: 'WORK'    },
-  { href: '#skills',   label: 'SKILLS'  },
-  { href: '#about',    label: 'ABOUT'   },
-  { href: '#contact',  label: 'CONTACT' },
-]
 
 // Every block the scroll-spy watches. The hero and the quote box have no link
 // of their own, but they are watched so the WORK link switches off as soon as

@@ -16,6 +16,9 @@ html {
   scrollbar-gutter: stable;
   /* Anchor jumps land below the fixed header instead of underneath it. */
   scroll-padding-top: var(--header-h);
+  /* And above the chat launcher in the bottom corner, so a control reached
+     with Tab is never left sitting underneath it. */
+  scroll-padding-bottom: 5rem;
 }
 
 body {

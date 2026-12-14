@@ -1,5 +1,9 @@
 /*
-  ChatWidget — floating assistant styled like a live-support chat. No props.
+  ChatWidget — the assistant: a launcher button fixed to the bottom-right
+  corner ("ASK_MINA.EXE" with a pixel speech bubble) and the chat window it
+  opens. No props. The launcher hides while the window is open.
+  Open/closed state lives in lib/chatUi.js so other parts of the page can
+  open the chat too.
 
   Two modes:
     FAQ (default)  — the original canned question buttons. Instant, free, and
@@ -11,7 +15,8 @@
                      if that fails.
 
   Accessibility: the messages are a polite live log, focus moves into the
-  dialog on open and back to the launcher on close, and Escape closes it.
+  dialog on open and back to the launcher (#chat-launcher) on close, and
+  Escape closes it.
 
   The canned path never touches the network, so the widget still works with no
   API key, no quota, and no connection.
@@ -21,6 +26,8 @@ import { bio } from '../data/bio.js'
 import { questions, answers } from '../data/faq.js'
 import { MAX_MESSAGE_CHARS } from '../data/chatLimits.js'
 import { askAssistant } from '../lib/assistant.js'
+import { closeChat, openChat, useChatOpen } from '../lib/chatUi.js'
+import PixelIcon from './PixelIcon.jsx'
 import './ChatWidget.css'
 
 const INTRO = "Hi! I'm Mina's assistant. Ask me a question below 👇"
@@ -32,7 +39,7 @@ const BotAvatar = () => (
 )
 
 function ChatWidget() {
-  const [open, setOpen] = useState(false)
+  const open = useChatOpen()
   const [messages, setMessages] = useState([{ who: 'bot', text: INTRO }])
   const [typing, setTyping] = useState(false)
   const [askMode, setAskMode] = useState(false)
@@ -40,7 +47,6 @@ function ChatWidget() {
   const bodyRef = useRef(null)
   const inputRef = useRef(null)
   const timerRef = useRef(null)
-  const fabRef = useRef(null)
   const dialogRef = useRef(null)
   const wasOpen = useRef(false)
 
@@ -52,7 +58,7 @@ function ChatWidget() {
   // Focus into the dialog on open; back to the launcher on close (not on mount).
   useEffect(() => {
     if (open) dialogRef.current?.focus()
-    else if (wasOpen.current) fabRef.current?.focus()
+    else if (wasOpen.current) document.getElementById('chat-launcher')?.focus()
     wasOpen.current = open
   }, [open])
 
@@ -111,14 +117,16 @@ function ChatWidget() {
   }
 
   const handleKeyDown = (e) => {
-    if (e.key === 'Escape') setOpen(false)
+    if (e.key === 'Escape') closeChat()
   }
 
   return (
     <>
       {!open && (
-        <button className="chat-fab" ref={fabRef} onClick={() => setOpen(true)} aria-label="Open chat">
-          <i className="fa-solid fa-comment-dots" aria-hidden="true"></i>
+        <button type="button" id="chat-launcher" className="chat-launcher" onClick={openChat}>
+          <PixelIcon name="chat" />
+          <span className="chat-launcher-label">ASK_MINA.EXE</span>
+          <span className="visually-hidden">, open chat</span>
         </button>
       )}
 
@@ -140,7 +148,7 @@ function ChatWidget() {
                 <div className="chat-online"><span className="dot"></span> AI assistant</div>
               </div>
             </div>
-            <button className="chat-close" onClick={() => setOpen(false)} aria-label="Minimize chat">
+            <button className="chat-close" onClick={closeChat} aria-label="Minimize chat">
               <i className="fa-solid fa-chevron-down" aria-hidden="true"></i>
             </button>
           </div>

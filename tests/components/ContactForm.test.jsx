@@ -1,5 +1,6 @@
-/* Once "Contact Me" is clicked, every contact detail shown comes from the
-   profile (data/bio.js), and the form sends through src/lib/contact.js.
+/* The Contact section shows its links (ContactLinks) and the form on first
+   render, with no reveal step. Every contact detail comes from the profile
+   (data/bio.js), and the form sends through src/lib/contact.js.
 
    sendContactMessage is mocked, so these tests never touch the Google Apps
    Script endpoint. fetch is also replaced with a promise that never settles,
@@ -23,14 +24,22 @@ const { sendContactMessage } = vi.hoisted(() => ({ sendContactMessage: vi.fn() }
 vi.mock('../../src/data/bio.js', () => import('../fixtures/profile.js'))
 vi.mock('../../src/lib/contact.js', () => ({ sendContactMessage }))
 
-const SUCCESS = 'Message sent successfully ✅'
+const SENDING = 'Sending...'
+const SUCCESS = 'Message sent.'
 const FAILURE = 'Something went wrong — please email me directly.'
 
 const hrefOf = (name) => screen.getByRole('link', { name }).getAttribute('href')
 const field = (name) => document.querySelector(`[name="${name}"]`)
-const submitButton = () => screen.getByRole('button', { name: /send message/i })
+const submitButton = () => screen.getByRole('button', { name: 'Send message' })
 
-const reveal = () => fireEvent.click(screen.getByRole('button', { name: 'Contact Me' }))
+/* A link that opens in a new tab without leaking window.opener. */
+const newTabLink = (name) => {
+  const link = screen.getByRole('link', { name })
+  expect(link.getAttribute('target')).toBe('_blank')
+  expect(link.getAttribute('rel')).toMatch(/\bnoopener\b/)
+  expect(link.getAttribute('rel')).toMatch(/\bnoreferrer\b/)
+  return link
+}
 
 const fillIn = () => {
   fireEvent.change(field('Name'), { target: { value: 'Ada Lovelace' } })
@@ -38,44 +47,47 @@ const fillIn = () => {
   fireEvent.change(field('Message'), { target: { value: 'Hello from the test.' } })
 }
 
-describe('ContactForm — revealed contact details', () => {
+describe('ContactForm — section and contact details', () => {
   beforeEach(() => {
     render(<ContactForm />)
-    reveal()
   })
 
-  it("shows the profile's email as a mailto link", () => {
+  // Catches the old reveal step, the phone number, a Font Awesome icon or an
+  // emoji coming back, or the section losing the tabindex that lets the
+  // project window move focus to it.
+  it('shows a CONTACT heading, the links and the form at once, with no reveal toggle, phone, icons or emoji', () => {
+    const section = document.getElementById('contact')
+
+    expect(section.tagName).toBe('SECTION')
+    expect(section.getAttribute('tabindex')).toBe('-1')
+    expect(section.querySelector('h2').textContent).toContain('CONTACT')
+    expect(section.textContent).not.toMatch(/get in touch|what's next/i)
+    expect(field('Message')).not.toBeNull()
+    expect(screen.queryByRole('button', { name: /contact me|collapse/i })).toBeNull()
+    expect(section.querySelector('[aria-controls="contact-panel"]')).toBeNull()
+    expect(section.querySelector('a[href^="tel:"]')).toBeNull()
+    expect(section.textContent).not.toMatch(/\d{3}-\d{3}-\d{4}/)
+    expect(section.querySelector('i')).toBeNull()
+    expect(section.textContent).not.toMatch(/\p{Extended_Pictographic}/u)
+  })
+
+  // Catches an address typed into the component instead of read from the
+  // profile, a new-tab link that leaks window.opener, an icon-only link with
+  // no visible text, or the resume turned back into a download.
+  it("links to the profile's email (mailto, address as text) and opens LinkedIn, GitHub and the resume in a new tab", () => {
     expect(hrefOf('person@test.example')).toBe('mailto:person@test.example')
-  })
 
-  // R10: US number, so +1 then the ten digits; the visible text keeps the dashes.
-  it("R10: shows the profile's phone as a tel:+1 link, with the dashed number as its text", () => {
-    expect(hrefOf('555-010-0199')).toBe('tel:+15550100199')
-  })
-
-  it("links to the profile's LinkedIn", () => {
-    expect(hrefOf('LinkedIn')).toBe('https://linkedin.example/in/test-person')
-  })
-
-  it("links to the profile's GitHub", () => {
-    expect(hrefOf('GitHub')).toBe('https://github.example/test-person')
-  })
-
-  it("offers the profile's resume as a download", () => {
-    const link = screen.getByRole('link', { name: 'Download Resume' })
-    expect(link.getAttribute('href')).toBe('/files/test-resume.pdf')
-    expect(link.hasAttribute('download')).toBe(true)
-  })
-
-  it('R9: the toggle names the region it revealed in aria-controls', () => {
-    const toggle = screen.getByRole('button', { expanded: true })
-    const id = toggle.getAttribute('aria-controls')
-
-    expect(id).toBeTruthy()
-    const region = document.getElementById(id)
-    expect(region).not.toBeNull()
-    expect(region.contains(field('Message'))).toBe(true)
-    expect(region.contains(screen.getByRole('link', { name: 'person@test.example' }))).toBe(true)
+    const expected = [
+      [/linkedin/i, 'https://linkedin.example/in/test-person'],
+      [/github/i, 'https://github.example/test-person'],
+      [/resume/i, '/files/test-resume.pdf'],
+    ]
+    for (const [name, href] of expected) {
+      const link = newTabLink(name)
+      expect(link.getAttribute('href')).toBe(href)
+      expect(link.textContent.replace('(opens in a new tab)', '').trim()).not.toBe('')
+      expect(link.hasAttribute('download')).toBe(false)
+    }
   })
 
   it('R5/R7: Name, Email and Message each have a visible label, an autocomplete hint and a length limit', () => {
@@ -105,9 +117,9 @@ describe('ContactForm — revealed contact details', () => {
     expect(message.required).toBe(true)
   })
 
-  // R4/R7/R9: one axe pass over the revealed section — catches a focusable
-  // honeypot inside aria-hidden, a duplicate id or an unnamed control.
-  it('R4/R7/R9: the revealed section has no axe violations', async () => {
+  // R4/R7: one axe pass over the section (form and ContactLinks) — catches a
+  // focusable honeypot inside aria-hidden, a duplicate id or an unnamed control.
+  it('R4/R7: the section has no axe violations', async () => {
     expect(await axeViolations(document.getElementById('contact'))).toEqual([])
   })
 
@@ -127,7 +139,6 @@ describe('ContactForm — sending a message', () => {
     sendContactMessage.mockReset()
     vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
     render(<ContactForm />)
-    reveal()
   })
 
   afterEach(() => {
@@ -190,7 +201,7 @@ describe('ContactForm — sending a message', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
-  it('R6: the submit button is disabled while sending, ignores a second click, and is enabled again after a failure', async () => {
+  it('R6: while sending, the status reads "Sending..." and the button is disabled, ignores a second click, and is enabled again after a failure', async () => {
     let fail
     sendContactMessage.mockImplementation(
       () => new Promise((_, reject) => { fail = reject }),
@@ -200,6 +211,7 @@ describe('ContactForm — sending a message', () => {
     fillIn()
 
     fireEvent.click(button)
+    expect(screen.getByRole('status').textContent).toBe(SENDING)
     expect(button.disabled).toBe(true)
     fireEvent.click(button)
     expect(sendContactMessage).toHaveBeenCalledTimes(1)
@@ -218,12 +230,12 @@ describe('ContactForm — sending a message', () => {
     await act(() => vi.advanceTimersByTimeAsync(0))
 
     const status = screen.getByRole('status')
-    expect(status.textContent).toContain(SUCCESS)
+    expect(status.textContent).toBe(SUCCESS)
 
     act(() => {
       vi.advanceTimersByTime(5999)
     })
-    expect(status.textContent).toContain(SUCCESS)
+    expect(status.textContent).toBe(SUCCESS)
   })
 
   // Catches the error being cleared on a timer, including the stale 6-second

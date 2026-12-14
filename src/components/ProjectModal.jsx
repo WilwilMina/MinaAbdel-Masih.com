@@ -9,19 +9,22 @@
   "What I built", "The hard part" or "Dev note".
   No props.
 */
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { allProjects, projectLinks } from '../data/projects.js'
 import { closeProject, useProgress } from '../lib/progress.js'
 import './ProjectModal.css'
 
 function ProjectModal() {
   const dialogRef = useRef(null)
-  const { openId } = useProgress()
+  const { openId, bonusOpen } = useProgress()
   const project = allProjects.find((p) => p.id === openId)
 
   // Keep the dialog in step with the store. Closing it here fires the
-  // dialog's own "close" event, the same one Escape fires.
-  useEffect(() => {
+  // dialog's own "close" event, the same one Escape fires. A layout effect,
+  // so the dialog is already closed (and the page behind it usable again)
+  // by the time other components' effects run, such as the achievement
+  // banner taking focus.
+  useLayoutEffect(() => {
     const dialog = dialogRef.current
     if (openId && !dialog.open) dialog.showModal()
     else if (!openId && dialog.open) dialog.close()
@@ -37,6 +40,17 @@ function ProjectModal() {
   const closeOnBackdrop = (event) => {
     if (pressedBackdrop.current && event.target === event.currentTarget) closeProject()
     pressedBackdrop.current = false
+  }
+
+  // For private course work: close the window, then put keyboard focus on
+  // the Contact section the link scrolls to. The timer lets the dialog give
+  // focus back to the card first, so this is the last word.
+  const goToContact = () => {
+    closeProject()
+    // If this was the last project, the achievement banner is about to take
+    // focus instead; leave it there.
+    if (bonusOpen) return
+    setTimeout(() => document.getElementById('contact')?.focus({ preventScroll: true }), 0)
   }
 
   const links = project ? projectLinks(project) : []
@@ -116,7 +130,7 @@ function ProjectModal() {
             ))}
             {/* Course work: point at Contact rather than a dead link. */}
             {project.locked && (
-              <a href="#contact" className="btn btn-outline" onClick={closeProject}>
+              <a href="#contact" className="btn btn-outline" onClick={goToContact}>
                 Source available on request
               </a>
             )}
