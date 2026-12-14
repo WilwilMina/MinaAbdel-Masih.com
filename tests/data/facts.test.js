@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest'
 import { bio, experience, notes } from '../../src/data/bio.js'
 import * as about from '../../src/data/about.js'
+import { setup } from '../../src/data/setup.js'
 import { answers } from '../../src/data/faq.js'
 import { certifications } from '../../src/data/skills.js'
 import { allProjects } from '../../src/data/projects.js'
@@ -48,24 +49,23 @@ describe('experience', () => {
 })
 
 describe('about', () => {
-  it('labels the rank stat as class rank out of 7,793', () => {
-    const rank = about.stats.find((s) => s.icon === 'fa-solid fa-trophy')
-    expect(rank).toEqual({
-      icon: 'fa-solid fa-trophy',
-      value: '#1',
-      label: 'Class Rank',
-      detail: 'of 7,793',
-      tint: '124, 111, 247',
-    })
-  })
-
   it('leads the honours with GPA and class rank', () => {
     expect(about.honors[0].text).toBe('GPA 4.0 / Class Rank #1 of 7,793')
   })
 
-  it('gives the degree and minor on the photo card', () => {
-    const fact = about.photoFacts.find((f) => f.title === 'CS @ NC State')
-    expect(fact.detail).toBe('B.S. CS, Business Minor, Expected May 2028')
+  it('lists the degree, school, graduation date and minor under academics', () => {
+    expect(about.academics).toEqual(['B.S. Computer Science', 'NC State', 'expected May 2028', 'Business minor'])
+  })
+})
+
+describe('setup', () => {
+  // The Loadout tests swap setup.js for a fake, so only this pins the real gear.
+  it('lists the laptop, keyboard and mouse in the loadout', () => {
+    expect(setup.items).toEqual([
+      { label: 'Laptop', value: 'ThinkPad P1 Gen 6' },
+      { label: 'Keyboard', value: 'Keychron K4' },
+      { label: 'Mouse', value: 'Logitech MX Master 3S' },
+    ])
   })
 })
 
@@ -136,16 +136,17 @@ describe('retired phrases', () => {
     expect(found).toEqual([])
   })
 
-  it('appear nowhere in bio, about, faq or project content', () => {
+  it('appear nowhere in bio, about, setup, faq or project content', () => {
     const text = JSON.stringify({
       bio,
       experience,
       notes,
-      lead: about.lead,
-      stats: about.stats,
+      paragraphs: about.paragraphs,
+      aboutExperience: about.experience,
+      academics: about.academics,
       honors: about.honors,
       interests: about.interests,
-      photoFacts: about.photoFacts,
+      setup,
       answers,
       allProjects,
     }).toLowerCase()

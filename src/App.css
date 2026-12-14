@@ -128,6 +128,51 @@ main,
   color: var(--green);
 }
 
+/* ─── Labelled line ──────────────────────────────────────────────
+   A small pixel-font label on the left, content on the right, with a dashed
+   rule above. Used by the Skills and About sections. .info-line-list runs
+   its items together as one line of text with a dot between them. */
+.info-line {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  gap: 0.25rem 1rem;
+  padding: 0.9rem 0;
+  border-top: 2px dashed var(--border-dim);
+}
+
+.info-line-label {
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  font-weight: 400;
+  line-height: 1.9;
+  text-transform: uppercase;
+  color: var(--green);
+}
+
+.info-line-list {
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--text-small);
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+/* The separator belongs to the item before it, so a wrapped line never
+   starts with one. */
+.info-line-list li:not(:last-child)::after {
+  content: '·';
+  /* Where supported, give the dot empty alt text so screen readers skip it. */
+  content: '·' / '';
+  margin: 0 0.6rem;
+  color: var(--border-mid);
+}
+
+@media (max-width: 600px) {
+  .info-line {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* ─── Buttons ────────────────────────────────────────────────────
    Square, bordered, with a hard offset shadow. Pressing one pushes it into
    its shadow. */

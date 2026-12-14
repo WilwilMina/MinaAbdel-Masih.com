@@ -82,9 +82,9 @@ function SkillPills({ items }) {
 /* A small heading with its items run together as one line of text. */
 function SkillsLine({ title, items }) {
   return (
-    <div className="skills-line">
-      <h3 className="skills-line-label">{title}</h3>
-      <ul className="skills-line-list">
+    <div className="info-line">
+      <h3 className="info-line-label">{title}</h3>
+      <ul className="info-line-list">
         {items.map((item) => (
           <li key={item}>{item}</li>
         ))}

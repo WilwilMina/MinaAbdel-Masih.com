@@ -1,6 +1,7 @@
 /* ─── Skills ──────────────────────────────────────────────────
    The heading, the orbs (or pills, on phones and under reduced motion), then
-   two quiet text lines: other tools used, and certifications.
+   two quiet text lines: other tools used, and certifications. Those lines
+   use the shared .info-line classes from App.css.
    ───────────────────────────────────────────────────────────── */
 
 .skills-head {
@@ -45,48 +46,4 @@
 .skill-pill i {
   color: var(--green);
   font-size: 1rem;
-}
-
-/* ─── Text lines: "Also used" and "Certifications" ──────────────
-   A small label, then the items run together as one line of text with a
-   separator between them. */
-.skills-line {
-  display: grid;
-  grid-template-columns: 9.5rem minmax(0, 1fr);
-  gap: 0.25rem 1rem;
-  padding: 0.9rem 0;
-  border-top: 2px dashed var(--border-dim);
-}
-
-.skills-line-label {
-  font-family: var(--font-ui);
-  font-size: var(--text-label);
-  font-weight: 400;
-  line-height: 1.9;
-  text-transform: uppercase;
-  color: var(--green);
-}
-
-.skills-line-list {
-  display: flex;
-  flex-wrap: wrap;
-  font-size: var(--text-small);
-  line-height: 1.6;
-  color: var(--muted);
-}
-
-/* The separator belongs to the item before it, so a wrapped line never
-   starts with one. */
-.skills-line-list li:not(:last-child)::after {
-  content: '·';
-  /* Where supported, give the dot empty alt text so screen readers skip it. */
-  content: '·' / '';
-  margin: 0 0.6rem;
-  color: var(--border-mid);
-}
-
-@media (max-width: 600px) {
-  .skills-line {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }

@@ -1,81 +1,51 @@
-/* Source of truth for the About section — consumed by AboutSection.jsx.
+/* Copy for the About section — consumed by AboutSection.jsx. `honors` and
+   `interests` are also given to the assistant (api/chat.js).
 
-   `tint` on stats and interests is the per-item accent colour, passed into CSS
-   as a custom property so each card/pill can differ without its own class.
+   The bio paragraphs are a draft for Mina to rewrite in his own words; edit
+   them here and nothing else needs to change. Every fact in this file must
+   match bio.js and the resume: tests/data/facts.test.js scans it for wording
+   the site has retired. */
 
-   Every fact here is already public elsewhere on the site or on the resume:
-   the honours come from the old META array, and the two roles come from
-   bio.js `experience`. Nothing is invented — see the content rules in
-   CLAUDE.md. */
+/* Shown in a square frame. Swap in a candid photo by saving it under
+   public/images/ and changing `src` (a tall photo is cropped square). */
+export const photo = {
+  src: '/images/portrait.webp',
+  alt: 'Mina Abdel-Masih',
+}
 
-export const lead =
-  "I'm a Computer Science student at NC State focused on AI, full-stack development, and backend systems. I enjoy building practical software that solves real problems and turns ideas into useful products."
+export const paragraphs = [
+  "I've worked the pharmacy counter at Walgreens since 2022. Most of the job is explaining something confusing to someone having a rough day, and that's shaped how I write code and docs.",
+  "When my 2013 Civic needed work, I didn't understand what was under the hood, so I modelled the whole car until I did. Right now I'm building an app for my Coptic church so services and classes are easier to find.",
+  'Off the keyboard: soccer, the gym, and family.',
+]
 
-export const stats = [
+/* One entry per employer: the name, then a short line about the role. */
+export const experience = [
   {
-    icon: 'fa-solid fa-graduation-cap',
-    value: '4.0',
-    label: 'GPA',
-    tint: '45, 226, 182', // --accent, as RGB triplet for rgba() tinting
+    org: 'Walgreens',
+    detail: 'Pharmacy Customer Service Associate, 2022 to now, multiple-time Employee of the Month',
   },
   {
-    icon: 'fa-solid fa-trophy',
-    value: '#1',
-    label: 'Class Rank',
-    detail: 'of 7,793',
-    tint: '124, 111, 247', // --accent-2
-  },
-  {
-    icon: 'fa-solid fa-briefcase',
-    value: '2 Roles',
-    label: 'Work Experience',
-    detail: 'Walgreens · Zaki Technology',
-    tint: '45, 226, 182',
-    wide: true, // needs room for both employer names
+    org: 'Zaki Technology',
+    detail: 'Freelance automation (insurance loss-alert pipeline: N8N, Gemini, Google Sheets)',
   },
 ]
+
+/* Read as one line: degree, school, graduation, minor. */
+export const academics = ['B.S. Computer Science', 'NC State', 'expected May 2028', 'Business minor']
 
 export const honors = [
-  {
-    icon: 'fa-solid fa-star',
-    text: 'GPA 4.0 / Class Rank #1 of 7,793',
-  },
-  {
-    icon: 'fa-solid fa-circle-check',
-    text: "Dean's List (Every Semester — Fall 2024 to Spring 2026)",
-  },
-  {
-    icon: 'fa-solid fa-award',
-    text: 'Henry B. Rowe Jr. Scholar, Robert F. & Romaine S. Angel Scholar, NCRMA Scholar',
-  },
-  {
-    icon: 'fa-solid fa-users-rectangle',
-    text: 'HackPack · AI Club · App Dev Club · Oriental Orthodox Club · Coptic & Arab Student Associations · Society of Sales Engineers',
-  },
+  { text: 'GPA 4.0 / Class Rank #1 of 7,793' },
+  { text: "Dean's List (Every Semester — Fall 2024 to Spring 2026)" },
+  { text: 'Henry B. Rowe Jr. Scholar, Robert F. & Romaine S. Angel Scholar, NCRMA Scholar' },
+  { text: 'HackPack, AI Club, App Dev Club, Oriental Orthodox Club, Coptic & Arab Student Associations, Society of Sales Engineers' },
 ]
 
+/* Not shown on the page (the bio covers it); kept for the assistant, so it
+   can answer "what does Mina do outside work". */
 export const interests = [
-  { icon: 'fa-solid fa-futbol',    label: 'Soccer',      tint: '45, 226, 182'  },
-  { icon: 'fa-solid fa-music',     label: 'Music',       tint: '124, 111, 247' },
-  { icon: 'fa-solid fa-dumbbell',  label: 'Working Out', tint: '232, 96, 168'  },
-  { icon: 'fa-solid fa-user-group', label: 'Community',  tint: '86, 160, 245'  },
-]
-
-/* Rows for the card floating over the photo. `dot` renders a pulsing status
-   indicator instead of an icon. */
-export const photoFacts = [
-  {
-    icon: 'fa-solid fa-location-dot',
-    title: 'Raleigh, NC',
-  },
-  {
-    icon: 'fa-solid fa-laptop-code',
-    title: 'CS @ NC State',
-    detail: 'B.S. CS, Business Minor, Expected May 2028',
-  },
-  {
-    dot: true,
-    title: 'Open to Opportunities',
-    detail: 'Summer 2027 Internships',
-  },
+  { label: 'Soccer' },
+  { label: 'Music' },
+  { label: 'Working Out' },
+  { label: 'Community' },
 ]
