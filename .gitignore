@@ -20,6 +20,9 @@ playwright-report/
 /resume-bullets-explained.md
 /image.png
 desktop.ini
+# The redesign plan and spec: working notes with personal details in them
+# (a university login, drafts of the bio). Kept on this computer only.
+/docs/
 
 # Secrets. `.env` alone matches only that exact name, and `.env*.local` misses
 # `.env.production` / `.env.development` — so ignore the whole family and

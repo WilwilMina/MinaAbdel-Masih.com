@@ -8,12 +8,28 @@
 
   The API key lives in GEMINI_API_KEY and never reaches the browser. This
   endpoint is public: anyone can call it directly regardless of what the UI
-  exposes, so every limit below is load-bearing, not decoration.
+  exposes, so every limit below is load-bearing, not decoration. In the
+  order a request meets them:
+
+    method, content type     POST with a JSON body only
+    same site                a browser on another site is refused
+    rate limits              per caller, and for everyone together
+                             (src/lib/rateLimit.js)
+    size                     the body, the question, the earlier questions
+    prompt injection         visitor text is cleaned and fenced before it
+                             goes to the model, and a reply that quotes the
+                             assistant's rules is thrown away
+                             (src/lib/promptGuard.js)
+
+  Whenever this endpoint refuses or fails, the chat widget answers from the
+  site's own data instead, so a visitor never sees an error.
 
   Written against the raw Node req/res API rather than Vercel's res.json()
   helpers so the same handler runs unmodified under the Vite dev middleware.
 */
 import { MAX_MESSAGE_CHARS, MAX_HISTORY_TURNS } from '../src/data/chatLimits.js'
+import { cleanText, leaksPrompt, visitorTurn } from '../src/lib/promptGuard.js'
+import { callerKey, createRateLimiter } from '../src/lib/rateLimit.js'
 import { buildSystemPrompt } from '../src/lib/systemPrompt.js'
 
 // The default is Google's cheapest text model. Checked against Google's docs
@@ -32,41 +48,35 @@ const ENDPOINT = (model) =>
 
 const MAX_OUTPUT_TOKENS = 300
 const UPSTREAM_TIMEOUT_MS = 10_000
+// A real request is a 500-character question plus six earlier ones: about
+// 4 kB at most. Anything far beyond that is not the chat widget.
+const MAX_BODY_BYTES = 16_000
+// 300 tokens is roughly 1,200 characters; this is a backstop, not the cap.
+const MAX_REPLY_CHARS = 2_000
 
-// Best-effort rate limiting. Serverless instances don't share memory, so this
-// caps a single warm instance rather than the endpoint globally — paired with
-// the token/length caps it bounds the damage. Swap for Vercel KV / Upstash if
-// this ever gets abused for real.
-const RATE_WINDOW_MS = 60_000
-const RATE_MAX = 8
-const hits = new Map()
-let lastSweep = Date.now()
+// One visitor: 8 requests a minute and 60 a day. Everyone together, per
+// running copy of this function: 40 questions a minute and 300 a day sent on
+// to the AI, which caps what a flood from many addresses can cost. One
+// visitor can use at most a fifth of the day's budget. See
+// src/lib/rateLimit.js.
+const limits = createRateLimiter({
+  windowMs: 60_000,
+  perCaller: 8,
+  perCallerDay: 60,
+  overall: 40,
+  perDay: 300,
+})
 
-function rateLimited(ip) {
-  const now = Date.now()
-  // Once per window, forget only the callers whose hits have ALL aged out.
-  // Never clear wholesale: that would unblock whoever is over the limit.
-  if (now - lastSweep >= RATE_WINDOW_MS) {
-    for (const [key, times] of hits) {
-      if (times.every((t) => now - t >= RATE_WINDOW_MS)) hits.delete(key)
-    }
-    lastSweep = now
-  }
-  const recent = (hits.get(ip) || []).filter((t) => now - t < RATE_WINDOW_MS)
-  recent.push(now)
-  // Keep only as many hits as it takes to know someone is over the limit, so
-  // a flood from one caller cannot grow its own entry without bound.
-  hits.set(ip, recent.slice(-(RATE_MAX + 1)))
-  return recent.length > RATE_MAX
-}
+const UNAVAILABLE = 'The assistant is unavailable right now.'
+const TOO_MANY = 'Too many messages — give it a minute.'
 
 // Vercel sets x-real-ip itself; x-forwarded-for can carry client-written hops.
 function clientKey(req) {
-  return (
+  return callerKey(
     req.headers['x-real-ip'] ||
-    (req.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
-    req.socket?.remoteAddress ||
-    'unknown'
+      (req.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
+      req.socket?.remoteAddress ||
+      'unknown'
   )
 }
 
@@ -100,7 +110,7 @@ function isCrossSite(req) {
 /* history is the visitor's own earlier questions: plain strings, or the
    legacy { who: 'user', text } shape an old cached page may still send.
    Bot turns and anything else are dropped, so a caller can never put words
-   in the model's mouth. */
+   in the model's mouth. Each one is cleaned like the question itself. */
 function earlierQuestions(history) {
   if (!Array.isArray(history)) return []
   return history
@@ -110,33 +120,51 @@ function earlierQuestions(history) {
       return null
     })
     .filter((q) => q !== null)
+    .map((q) => cleanText(q, MAX_MESSAGE_CHARS))
+    // Dropped before the newest few are kept, so blanks cannot push real
+    // questions out of the list.
+    .filter(Boolean)
     .slice(-MAX_HISTORY_TURNS)
-    .map((q) => q.slice(0, MAX_MESSAGE_CHARS))
-}
-
-function userTurnText(message, questions) {
-  if (questions.length === 0) return message
-  return `Earlier questions in this conversation:\n${questions
-    .map((q) => `- ${q}`)
-    .join('\n')}\n\nCurrent question: ${message}`
 }
 
 function send(res, status, payload) {
   res.statusCode = status
   res.setHeader('Content-Type', 'application/json')
+  // An answer is for the visitor who asked: no cache may keep or share it.
+  res.setHeader('Cache-Control', 'no-store')
   res.end(JSON.stringify(payload))
 }
 
+class TooLarge extends Error {}
+
 async function readBody(req) {
-  if (req.body) return typeof req.body === 'string' ? JSON.parse(req.body) : req.body
+  // Vercel hands over an already-parsed body; the dev server a raw stream.
+  if (req.body) {
+    if (typeof req.body === 'string') {
+      // Measured before it is parsed, so a huge string costs nothing more.
+      if (req.body.length > MAX_BODY_BYTES) throw new TooLarge()
+      return JSON.parse(req.body)
+    }
+    if (JSON.stringify(req.body).length > MAX_BODY_BYTES) throw new TooLarge()
+    return req.body
+  }
   const chunks = []
-  for await (const chunk of req) chunks.push(chunk)
+  let size = 0
+  for await (const chunk of req) {
+    size += chunk.length
+    // Stop reading as soon as it is too big, not after buffering all of it.
+    if (size > MAX_BODY_BYTES) throw new TooLarge()
+    chunks.push(chunk)
+  }
   const raw = Buffer.concat(chunks).toString('utf8')
   return raw ? JSON.parse(raw) : {}
 }
 
 export default async function handler(req, res) {
-  if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed' })
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST')
+    return send(res, 405, { error: 'Method not allowed' })
+  }
 
   const key = process.env.GEMINI_API_KEY
   if (!key) {
@@ -147,14 +175,14 @@ export default async function handler(req, res) {
   if (!isJsonRequest(req)) return send(res, 415, { error: 'Unsupported request.' })
   if (isCrossSite(req)) return send(res, 403, { error: 'Not allowed.' })
 
-  if (rateLimited(clientKey(req))) {
-    return send(res, 429, { error: 'Too many messages — give it a minute.' })
-  }
+  // This caller's own limits, before any more work is done for them.
+  if (limits.caller(clientKey(req))) return send(res, 429, { error: TOO_MANY })
 
   let body
   try {
     body = await readBody(req)
-  } catch {
+  } catch (err) {
+    if (err instanceof TooLarge) return send(res, 413, { error: 'Request too large.' })
     return send(res, 400, { error: 'Malformed request.' })
   }
   // Valid JSON that is not a plain object: null, an array, a number, a string.
@@ -162,13 +190,21 @@ export default async function handler(req, res) {
     return send(res, 400, { error: 'Malformed request.' })
   }
 
-  const message = typeof body.message === 'string' ? body.message.trim() : ''
-  if (!message) return send(res, 400, { error: 'Message is required.' })
-  if (message.length > MAX_MESSAGE_CHARS) {
+  const typed = typeof body.message === 'string' ? body.message.trim() : ''
+  if (!typed) return send(res, 400, { error: 'Message is required.' })
+  if (typed.length > MAX_MESSAGE_CHARS) {
     return send(res, 400, { error: `Keep it under ${MAX_MESSAGE_CHARS} characters.` })
   }
+  // Nothing left once invisible characters are gone: there was no question.
+  const message = cleanText(typed, MAX_MESSAGE_CHARS)
+  if (!message) return send(res, 400, { error: 'Message is required.' })
 
-  const text = userTurnText(message, earlierQuestions(body.history))
+  // The budget shared by everyone, charged last: only a request that is
+  // really about to go to the AI counts, so junk requests cannot use it up.
+  if (limits.shared()) return send(res, 429, { error: TOO_MANY })
+
+  const prompt = buildSystemPrompt()
+  const text = visitorTurn(message, earlierQuestions(body.history))
 
   try {
     const upstream = await fetch(ENDPOINT(MODEL), {
@@ -176,7 +212,7 @@ export default async function handler(req, res) {
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
       signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: buildSystemPrompt() }] },
+        systemInstruction: { parts: [{ text: prompt }] },
         contents: [{ role: 'user', parts: [{ text }] }],
         generationConfig: {
           maxOutputTokens: MAX_OUTPUT_TOKENS,
@@ -188,7 +224,7 @@ export default async function handler(req, res) {
     if (!upstream.ok) {
       const detail = await upstream.text()
       console.error('Gemini error', upstream.status, detail.slice(0, 500))
-      return send(res, 502, { error: 'The assistant is unavailable right now.' })
+      return send(res, 502, { error: UNAVAILABLE })
     }
 
     const data = await upstream.json()
@@ -196,12 +232,17 @@ export default async function handler(req, res) {
 
     if (!reply) {
       console.error('Gemini returned no text', JSON.stringify(data).slice(0, 500))
-      return send(res, 502, { error: 'The assistant is unavailable right now.' })
+      return send(res, 502, { error: UNAVAILABLE })
+    }
+    if (leaksPrompt(reply, prompt)) {
+      // Logged without the reply or the question: neither belongs in logs.
+      console.error('Reply withheld: it quoted the assistant rules')
+      return send(res, 502, { error: UNAVAILABLE })
     }
 
-    return send(res, 200, { reply })
+    return send(res, 200, { reply: reply.slice(0, MAX_REPLY_CHARS) })
   } catch (err) {
     console.error('Chat handler failed:', err.message)
-    return send(res, 502, { error: 'The assistant is unavailable right now.' })
+    return send(res, 502, { error: UNAVAILABLE })
   }
 }
