@@ -225,7 +225,7 @@ describe('SkillsSection — loading the 3D canvas', () => {
 
   /* Catches an untextured skill handed to the canvas (a blank orb) or
      dropped from the page altogether once the canvas is up. */
-  it('hands the canvas the seven skills with logos and keeps Spring Boot and three.js as pills beside it', async () => {
+  it('hands the canvas all nine skills, in order, and leaves no pills beside it', async () => {
     stubDesktop({ reducedMotion: false })
     const io = stubIntersectionObserver()
     const { container } = await renderFreshSection()
@@ -233,8 +233,10 @@ describe('SkillsSection — loading the 3D canvas', () => {
     await act(async () => io.report(true))
     const canvas = await screen.findByTestId('skills-canvas')
 
-    expect(canvas.textContent).toBe('Java, Python, C, JavaScript / TypeScript, React, Git, Claude Code')
-    expect(pillLabels(container)).toEqual(['Spring Boot', 'three.js'])
+    expect(canvas.textContent).toBe(
+      'Java, Python, C, JavaScript / TypeScript, React, Spring Boot, three.js, Git, Claude Code'
+    )
+    expect(pillLabels(container)).toEqual([])
   })
 
   /* Three logo skills, so the wide answer (ceil(3 / 2) = 2) differs from the

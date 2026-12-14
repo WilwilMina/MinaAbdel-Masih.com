@@ -12,10 +12,9 @@ import { stack } from '../../src/data/skills.js'
 const inPublic = (webPath) => resolve(process.cwd(), 'public', webPath.replace(/^\//, ''))
 
 describe('skills data — logos', () => {
-  /* Catches a logo given to Spring Boot or three.js before the owner supplied
-     one (even `texture: undefined` counts), or a logo paired with the wrong
-     skill. */
-  it('gives a texture to exactly the seven skills with a supplied logo, in order', () => {
+  /* Catches a skill losing its logo (it would drop from an orb to a pill),
+     or a logo paired with the wrong skill. */
+  it('gives every one of the nine skills its own logo, in order', () => {
     const textured = stack.filter((skill) => 'texture' in skill).map((skill) => [skill.label, skill.texture])
 
     expect(textured).toEqual([
@@ -24,6 +23,8 @@ describe('skills data — logos', () => {
       ['C', '/tech/c.png'],
       ['JavaScript / TypeScript', '/tech/js.png'],
       ['React', '/tech/react.png'],
+      ['Spring Boot', '/tech/springboot.png'],
+      ['three.js', '/tech/threejs.png'],
       ['Git', '/tech/git.png'],
       ['Claude Code', '/tech/claudecode.png'],
     ])

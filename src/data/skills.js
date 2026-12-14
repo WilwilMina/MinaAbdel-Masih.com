@@ -6,9 +6,10 @@
    as a flat pill (phones, reduced motion, or while the 3D code loads).
 
    A skill with no `texture` is shown as a pill even on a desktop: a
-   technology without its real logo does not get an orb. Spring Boot and
-   three.js are waiting on logos. To give one an orb, save a square PNG with a
-   transparent background in public/tech/ and add its path as `texture`.
+   technology without its real logo does not get an orb. To give a new skill
+   an orb, save a square PNG with a transparent background in public/tech/
+   and add its path as `texture`. (The Spring Boot and three.js logos are
+   the official SVGs from spring.io and threejs.org, rendered to PNG.)
 
    `short` is an optional shorter name for under the orb, where a long label
    would run into its neighbour.
@@ -22,8 +23,8 @@ export const stack = [
   { icon: 'fa-solid fa-c',       label: 'C',                       texture: '/tech/c.png'          },
   { icon: 'fa-brands fa-js',     label: 'JavaScript / TypeScript', texture: '/tech/js.png', short: 'JS / TS' },
   { icon: 'fa-brands fa-react',  label: 'React',                   texture: '/tech/react.png'      },
-  { icon: 'fa-solid fa-leaf',    label: 'Spring Boot'                                              },
-  { icon: 'fa-solid fa-cube',    label: 'three.js'                                                 },
+  { icon: 'fa-solid fa-leaf',    label: 'Spring Boot',             texture: '/tech/springboot.png' },
+  { icon: 'fa-solid fa-cube',    label: 'three.js',                texture: '/tech/threejs.png'    },
   { icon: 'fa-brands fa-git-alt', label: 'Git',                    texture: '/tech/git.png'        },
   { icon: 'fa-solid fa-terminal', label: 'Claude Code',            texture: '/tech/claudecode.png' },
 ]
