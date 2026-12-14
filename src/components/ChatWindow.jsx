@@ -1,10 +1,11 @@
 /*
-  ChatWindow — the open chat, drawn as a terminal: title bar, scrolling log,
-  the quick-question buttons, and a prompt line for typed questions.
+  ChatWindow — the open chat, drawn as a terminal: title bar, scrolling log
+  (one ChatLine per entry), the quick-question buttons, and a prompt line for
+  typed questions and commands. The prompt shows the current folder.
   Rendered by ChatWidget only while the chat is open.
 
-  Props: `session`, from lib/useChatSession.js ({ messages, waiting, choose,
-  ask }). The conversation lives there, so it survives the window closing.
+  Props: `session`, from lib/useChatSession.js ({ messages, waiting, cwd,
+  choose, ask }). The conversation lives there, so it survives the window closing.
 
   Accessibility: the window takes focus when it opens so its name is read
   out, the log is a polite live region, and Escape closes it. While a reply
@@ -18,29 +19,15 @@ import { questions } from '../data/faq.js'
 import { MAX_MESSAGE_CHARS } from '../data/chatLimits.js'
 import { closeChat } from '../lib/chatUi.js'
 import { usePageInert } from '../lib/usePageInert.js'
+import ChatLine from './ChatLine.jsx'
 import PixelIcon from './PixelIcon.jsx'
 import './ChatWindow.css'
-
-const SPEAKER = {
-  bot: { tag: 'MINA>', name: "Mina's assistant: " },
-  user: { tag: 'YOU>', name: 'You: ' },
-}
 
 // Must match the phone rule at the end of ChatWindow.css.
 const FULL_SCREEN = '(max-width: 480px)'
 
-function ChatLine({ who, named = true, children }) {
-  return (
-    <p className={`chat-line ${who}`}>
-      <span className="chat-who" aria-hidden="true">{SPEAKER[who].tag}</span>
-      {named && <span className="visually-hidden">{SPEAKER[who].name}</span>}
-      {children}
-    </p>
-  )
-}
-
 function ChatWindow({ session }) {
-  const { messages, waiting, choose, ask } = session
+  const { messages, waiting, cwd, choose, ask } = session
   const [draft, setDraft] = useState('')
   const windowRef = useRef(null)
   const bodyRef = useRef(null)
@@ -88,19 +75,12 @@ function ChatWindow({ session }) {
       </div>
 
       <div className="chat-body" ref={bodyRef}>
-        <p className="chat-boot" aria-hidden="true">SESSION STARTED · TYPE OR PICK A QUESTION</p>
+        <p className="chat-boot" id="chat-hint">Ask a question, or type "help" for commands.</p>
         <div className="chat-log" role="log" aria-live="polite">
-          {messages.map((msg, i) => (
-            <ChatLine who={msg.who} key={i}>
-              <span className="chat-text">{msg.text}</span>
-            </ChatLine>
+          {messages.map((msg) => (
+            <ChatLine msg={msg} key={msg.id} />
           ))}
-          {waiting && (
-            <ChatLine who="bot" named={false}>
-              <span className="chat-cursor" aria-hidden="true"></span>
-              <span className="visually-hidden">Assistant is typing</span>
-            </ChatLine>
-          )}
+          {waiting && <ChatLine typing />}
         </div>
       </div>
 
@@ -121,7 +101,8 @@ function ChatWindow({ session }) {
       </div>
 
       <form className="chat-input-row" onSubmit={handleSubmit}>
-        <span className="chat-prompt" aria-hidden="true">&gt;</span>
+        <span className="chat-prompt" aria-hidden="true">{cwd}&gt;</span>
+        <span className="visually-hidden" id="chat-cwd">Current folder: {cwd}</span>
         <input
           ref={inputRef}
           className="chat-input"
@@ -130,6 +111,7 @@ function ChatWindow({ session }) {
           maxLength={MAX_MESSAGE_CHARS}
           placeholder="Ask about Mina"
           aria-label="Ask a question about Mina"
+          aria-describedby="chat-hint chat-cwd"
           autoComplete="off"
           readOnly={waiting}
         />

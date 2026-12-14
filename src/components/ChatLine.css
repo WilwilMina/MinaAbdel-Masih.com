@@ -1,0 +1,76 @@
+/* ─── Chat Line ───────────────────────────────────────────────
+   One line of the chat log: who is speaking and what they said, a typed
+   command, or what a command printed. (The log itself is in
+   ChatWindow.css.)
+   ───────────────────────────────────────────────────────────── */
+
+/* One line of the conversation: who is speaking, then what they said. */
+.chat-line {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  column-gap: 0.4rem;
+  margin: 0;
+  font-size: var(--text-small);
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.chat-who {
+  padding-top: 0.32rem;
+  font-family: var(--font-ui);
+  font-size: 0.6875rem;
+  line-height: 1.3;
+  color: var(--green);
+}
+
+.chat-line.user .chat-who,
+.chat-line.user .chat-text {
+  color: var(--amber);
+}
+
+.chat-text {
+  /* Model replies can contain line breaks and "- " list lines: keep them. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* A typed command: the folder prompt and the command on one line, with
+   what it printed directly underneath, the way a terminal shows it. */
+.chat-line.cmd,
+.chat-line.out {
+  display: block;
+}
+
+/* The folder prompt in the body face: the pixel font's "~" sits too high
+   to read. */
+.chat-line.cmd .chat-who {
+  margin-right: 0.5rem;
+  padding-top: 0;
+  font-family: var(--font-body);
+  font-size: inherit;
+  font-weight: 600;
+  line-height: inherit;
+}
+
+/* What the visitor typed is amber, as their questions are. */
+.chat-line.cmd .chat-text {
+  color: var(--amber);
+}
+
+.chat-line.out {
+  margin-top: -0.55rem;
+}
+
+/* The block cursor shown while the assistant is working on a reply. */
+.chat-cursor {
+  display: inline-block;
+  width: 0.6em;
+  height: 1.1em;
+  margin-top: 0.2em;
+  background: var(--green);
+  animation: chatBlink 0.9s steps(1, end) infinite;
+}
+
+@keyframes chatBlink {
+  50% { opacity: 0; }
+}

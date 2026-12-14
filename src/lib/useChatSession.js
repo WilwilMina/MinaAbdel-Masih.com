@@ -11,14 +11,24 @@
                       and so are the next ones for a minute, after which the
                       AI service is tried again.
 
-  Returns { messages, waiting, choose, ask }. Each message is
-  { who: 'bot' | 'user', text }.
+  A typed line that is a terminal command (lib/commands.js: ls, cd, cat...)
+  is run in the browser and never sent anywhere. Commands are not part of
+  the conversation: they are left out of the history given to the AI.
+
+  Returns { messages, waiting, cwd, choose, ask }. `cwd` is the folder the
+  prompt is in. Each message is { who, text }, where `who` is 'bot', 'user',
+  'cmd' (a typed command; `prompt` holds the folder it was typed in) or
+  'out' (what a command printed), plus an `id` to key it by. An 'out' line
+  with `hidden: true` is for screen readers only: "cd" and "clear" print
+  nothing on screen, so they say what happened that way.
 */
 import { useEffect, useRef, useState } from 'react'
 import { bio } from '../data/bio.js'
 import { answers } from '../data/faq.js'
 import { askAssistant } from './assistant.js'
+import { HOME, runCommand } from './commands.js'
 import { localAnswer } from './localAnswers.js'
+import { openProject } from './progress.js'
 
 const INTRO = "Hi, I'm Mina's assistant. Pick a question below, or type your own."
 const NO_ANSWER = `I don't have an answer for that one. Try one of the question buttons below, or email Mina at ${bio.email}.`
@@ -29,15 +39,24 @@ const RETRY_AFTER_MS = 60_000
 const localReply = (text) => localAnswer(text) ?? NO_ANSWER
 
 export function useChatSession() {
-  const [messages, setMessages] = useState([{ who: 'bot', text: INTRO }])
+  const [messages, setMessages] = useState([{ id: 0, who: 'bot', text: INTRO }])
   const [waiting, setWaiting] = useState(false)
+  const [cwd, setCwd] = useState(HOME)
   const timer = useRef(null)
   // When the AI service last failed; typed questions stay local until then.
   const localUntil = useRef(0)
+  // Every line gets its own id, used as its key in the list. Without one, a
+  // second "clear" would leave the same hidden "Screen cleared." line in
+  // place and a screen reader would say nothing.
+  const lastId = useRef(0)
+  const line = (who, text, extra) => ({ id: (lastId.current += 1), who, text, ...extra })
 
   useEffect(() => () => clearTimeout(timer.current), [])
 
-  const add = (who, text) => setMessages((prev) => [...prev, { who, text }])
+  const add = (who, text) => {
+    const added = line(who, text)
+    setMessages((prev) => [...prev, added])
+  }
 
   const choose = (question) => {
     if (waiting) return
@@ -49,9 +68,29 @@ export function useChatSession() {
     }, REPLY_PAUSE_MS)
   }
 
+  const run = (text, result) => {
+    if (result.clear) {
+      setMessages([line('out', 'Screen cleared.', { hidden: true })])
+    } else {
+      const added = [line('cmd', text, { prompt: cwd })]
+      if (result.output) added.push(line('out', result.output))
+      if (result.cwd) added.push(line('out', `Now in ${result.cwd}`, { hidden: true }))
+      setMessages((prev) => [...prev, ...added])
+    }
+    if (result.cwd) setCwd(result.cwd)
+    if (result.open?.project) openProject(result.open.project)
+    if (result.open?.url) window.open(result.open.url, '_blank', 'noopener')
+  }
+
   const ask = async (raw) => {
     const text = raw.trim()
     if (!text || waiting) return
+
+    const command = runCommand(text, cwd)
+    if (command) {
+      run(text, command)
+      return
+    }
 
     // Everything the visitor sent before, typed or chosen; never bot text.
     const earlier = messages.filter((m) => m.who === 'user').map((m) => m.text)
@@ -73,5 +112,5 @@ export function useChatSession() {
     }
   }
 
-  return { messages, waiting, choose, ask }
+  return { messages, waiting, cwd, choose, ask }
 }

@@ -7,7 +7,10 @@
   position: fixed;
   top: calc(var(--header-h) + 1rem);
   left: 50%;
-  z-index: 900;
+  /* Above the chat window (1200): the last project can be opened from the
+     chat, and on a phone the chat fills the screen. The banner takes focus,
+     so it must never sit underneath something. */
+  z-index: 1300;
   width: min(560px, calc(100vw - 2rem));
   transform: translateX(-50%);
 }

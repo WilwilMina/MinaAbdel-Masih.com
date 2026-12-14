@@ -13,21 +13,34 @@
    openChat(). The store is module state, so it is closed after every test.
 
    The pause before an answer is an implementation detail: tests advance the
-   fake clock by 2000 ms rather than pinning it. */
+   fake clock by 2000 ms rather than pinning it.
+
+   Terminal commands (lib/commands.js, real) are answered at once, in the
+   log, and never reach the assistant. openProject (lib/progress.js) is a
+   spy, the rest of that module stays real; window.open is stubbed per test.
+   The current folder is read from the `.chat-prompt` element rather than the
+   whole window, because echoed command lines in the log may also show a
+   prompt. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import ChatWidget from '../../src/components/ChatWidget.jsx'
 import { closeChat, openChat } from '../../src/lib/chatUi.js'
 import { askAssistant } from '../../src/lib/assistant.js'
+import { openProject } from '../../src/lib/progress.js'
 import { answers, questions } from '../../src/data/faq.js'
 import { MAX_MESSAGE_CHARS } from '../../src/data/chatLimits.js'
 import { axeViolations } from '../helpers/axe.js'
 
 vi.mock('../../src/data/bio.js', () => import('../fixtures/profile.js'))
 vi.mock('../../src/lib/assistant.js', () => ({ askAssistant: vi.fn() }))
+vi.mock('../../src/lib/progress.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  openProject: vi.fn(),
+}))
 
 const FAKE_EMAIL = 'person@test.example'
+const FAKE_RESUME = '/files/test-resume.pdf'
 
 const showChat = () => act(() => openChat())
 const dialog = () => screen.getByRole('dialog', { name: "Mina's assistant" })
@@ -45,6 +58,40 @@ const inLog = (text) =>
 /* Advance past any answer pause and let pending promises settle. */
 const settle = () => act(() => vi.advanceTimersByTimeAsync(2000))
 
+/* Types a line into the chat prompt and presses Enter. */
+const enter = (user, line) => user.type(input(), `${line}{Enter}`)
+
+/* The prompt before the input, which shows the current folder. */
+const prompt = () => dialog().querySelector('.chat-prompt')
+
+/* The log line (<p>) holding exactly this text. */
+const lineOf = (text) => inLog(text)[0]?.closest('p')
+
+/* What a screen reader reads for an element: its text minus any
+   aria-hidden subtree. */
+function spokenText(el) {
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+  let text = ''
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (!node.parentElement.closest('[aria-hidden="true"]')) text += node.textContent
+  }
+  return text
+}
+
+/* Text nodes in the dialog that a sighted screen-reader user meets outside
+   the log: not inside the log, an aria-hidden subtree or visually-hidden
+   text. */
+function visibleTextOutsideLog() {
+  const walker = document.createTreeWalker(dialog(), NodeFilter.SHOW_TEXT)
+  const texts = []
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const el = node.parentElement
+    if (log().contains(el) || el.closest('[aria-hidden="true"]') || el.closest('.visually-hidden')) continue
+    texts.push(node.textContent)
+  }
+  return texts
+}
+
 /* Fake clock that still moves with real time, so user-event and Testing
    Library's own waits do not hang. */
 function setUpUser() {
@@ -57,6 +104,8 @@ afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
   askAssistant.mockReset()
+  openProject.mockReset()
+  vi.restoreAllMocks()
 })
 
 describe('ChatWidget', () => {
@@ -330,11 +379,250 @@ describe('ChatWidget', () => {
   })
 
   // The one axe check for this component: catches an unnamed dialog or
-  // control, invalid ARIA on the log, or a broken role structure.
-  it('has no axe violations when open', async () => {
+  // control, invalid ARIA on the log, or a broken role structure, including
+  // in the markup a command and its output add to the log.
+  it('has no axe violations when open, with a command and its output in the log', async () => {
+    const user = userEvent.setup()
     const { container } = render(<ChatWidget />)
     showChat()
+    await enter(user, 'ls')
+    expect(log().textContent).toContain('about.txt')
 
     expect(await axeViolations(container)).toEqual([])
+  })
+})
+
+describe('ChatWidget terminal commands', () => {
+  // Catches a command being sent to Gemini (spending quota on "ls"), its
+  // answer waiting behind the reply pause or the typing state, the typed line
+  // not being echoed, or the output landing before the line that asked.
+  it('a typed command shows the line and its output in the log at once, with no typing state, and never calls the assistant', async () => {
+    const user = userEvent.setup()
+    render(<ChatWidget />)
+    showChat()
+
+    await enter(user, 'ls -la')
+
+    const text = log().textContent
+    expect(text).toContain('ls -la')
+    expect(text).toContain('about.txt')
+    expect(text.indexOf('ls -la')).toBeLessThan(text.indexOf('about.txt'))
+    expect(input().value).toBe('')
+    expect(screen.queryByText('Assistant is typing')).toBeNull()
+    expect(askAssistant).not.toHaveBeenCalled()
+  })
+
+  // Catches the prompt not following cd, the session not passing the
+  // current folder to the next command (ls would list ~ again), and cd ..
+  // not coming back.
+  it('the prompt shows the current folder, and commands run in it: ~> then ~/projects> after cd projects, back to ~> after cd ..', async () => {
+    const user = userEvent.setup()
+    render(<ChatWidget />)
+    showChat()
+    expect(prompt()?.textContent).toContain('~>')
+    expect(prompt()?.textContent).not.toContain('projects')
+
+    await enter(user, 'cd projects')
+    expect(prompt()?.textContent).toContain('~/projects>')
+
+    await enter(user, 'ls')
+    expect(log().textContent).toContain('stress-test')
+
+    await enter(user, 'cd ..')
+    expect(prompt()?.textContent).toContain('~>')
+    expect(prompt()?.textContent).not.toContain('projects')
+  })
+
+  // Catches clear leaving the intro or earlier lines behind, taking the
+  // quick questions or the input with it, or leaving the session unable to
+  // run the next command.
+  it('clear empties the log and leaves the quick questions and a working input', async () => {
+    const user = userEvent.setup()
+    render(<ChatWidget />)
+    showChat()
+    const intro = log().textContent.trim()
+    await enter(user, 'pwd')
+    expect(log().textContent).toContain('/home/mina')
+
+    await enter(user, 'clear')
+
+    const text = log().textContent
+    expect(text).not.toContain(intro)
+    expect(text).not.toContain('pwd')
+    expect(text).not.toContain('/home/mina')
+    expect(faqButtons()).toHaveLength(4)
+    await enter(user, 'pwd')
+    expect(log().textContent).toContain('/home/mina')
+  })
+
+  // Catches "open clarity" not opening the project window (or opening the
+  // wrong one), and it being sent to the assistant instead.
+  it('open clarity opens the Clarity project window without calling the assistant', async () => {
+    const user = userEvent.setup()
+    render(<ChatWidget />)
+    showChat()
+
+    await enter(user, 'open clarity')
+
+    expect(openProject.mock.calls).toEqual([['clarity']])
+    expect(askAssistant).not.toHaveBeenCalled()
+  })
+
+  // Catches the resume opening a typed-in path instead of bio.resume (the
+  // fake profile's path is used here), opening in the same tab, or a new tab
+  // that keeps a handle on this page (no noopener).
+  it("open resume.pdf opens the profile's resume in a new tab with noopener, without calling the assistant", async () => {
+    const user = userEvent.setup()
+    const windowOpen = vi.spyOn(window, 'open').mockReturnValue(null)
+    render(<ChatWidget />)
+    showChat()
+
+    await enter(user, 'open resume.pdf')
+
+    expect(windowOpen).toHaveBeenCalledTimes(1)
+    expect(windowOpen).toHaveBeenCalledWith(FAKE_RESUME, '_blank', expect.stringContaining('noopener'))
+    expect(openProject).not.toHaveBeenCalled()
+    expect(askAssistant).not.toHaveBeenCalled()
+  })
+
+  // Catches commands leaking into the history sent to Gemini: the model
+  // would see "ls" and "cd projects" as things the visitor asked.
+  it('commands are left out of the history: a question after ls and cd projects is sent with no earlier lines', async () => {
+    const user = setUpUser()
+    askAssistant.mockResolvedValue('Reply.')
+    render(<ChatWidget />)
+    showChat()
+
+    await enter(user, 'ls')
+    await enter(user, 'cd projects')
+    await enter(user, 'What has he shipped?')
+    await settle()
+
+    expect(askAssistant.mock.calls).toEqual([['What has he shipped?', []]])
+  })
+
+  // Catches the widget treating any line that starts with a command word as
+  // a command, so a real question would get a help screen instead of an
+  // answer.
+  it('a question that only starts with a command word still goes to the assistant', async () => {
+    const user = setUpUser()
+    askAssistant.mockResolvedValue('Reply.')
+    render(<ChatWidget />)
+    showChat()
+
+    await enter(user, 'help me understand his projects')
+    await settle()
+
+    expect(askAssistant.mock.calls).toEqual([['help me understand his projects', []]])
+  })
+
+  // Catches the echoed prompt showing the folder the visitor is in now (or
+  // always ~) instead of the folder each command was typed in.
+  it('each echoed command shows the folder it was typed in: "cd projects" after ~>, then "ls" after ~/projects>', async () => {
+    const user = userEvent.setup()
+    render(<ChatWidget />)
+    showChat()
+
+    await enter(user, 'cd projects')
+    await enter(user, 'ls')
+
+    expect(lineOf('cd projects')?.textContent).toContain('~>')
+    expect(lineOf('cd projects')?.textContent).not.toContain('~/projects>')
+    expect(lineOf('ls')?.textContent).toContain('~/projects>')
+  })
+
+  // The folder prompt is aria-hidden. Catches a command line read out with
+  // no speaker, or with its prompt; and command output being announced as
+  // if the visitor or the assistant had said it.
+  it('a screen reader hears a command as "You: pwd" and its output with no speaker name', async () => {
+    const user = userEvent.setup()
+    render(<ChatWidget />)
+    showChat()
+
+    await enter(user, 'pwd')
+
+    expect(spokenText(lineOf('pwd'))).toBe('You: pwd')
+    expect(spokenText(lineOf('/home/mina'))).toBe('/home/mina')
+  })
+
+  // cd prints nothing on screen, so a screen-reader user would never learn
+  // where they went. Catches an empty visible output line under every cd (a
+  // blank gap), and the spoken-only "Now in ..." line going missing or
+  // becoming visible.
+  it('cd shows only its own line, and tells screen readers the new folder in a hidden line', async () => {
+    const user = userEvent.setup()
+    render(<ChatWidget />)
+    showChat()
+    const before = log().children.length
+
+    await enter(user, 'cd projects')
+
+    const added = [...log().children].slice(before)
+    expect(added.map((el) => [el.textContent, el.classList.contains('visually-hidden')])).toEqual([
+      ['~>You: cd projects', false],
+      ['Now in ~/projects', true],
+    ])
+  })
+
+  // Both the window and the session refuse input while waiting; this pins
+  // the result. Catches a command (here cd, which would also move the
+  // prompt) running while a reply is still on its way.
+  it('a command typed while a reply is pending does not run', async () => {
+    const user = setUpUser()
+    const pending = []
+    askAssistant.mockImplementation(() => new Promise((resolve) => pending.push(resolve)))
+    render(<ChatWidget />)
+    showChat()
+    await enter(user, 'First?')
+
+    fireEvent.change(input(), { target: { value: 'cd projects' } })
+    fireEvent.submit(input().closest('form'))
+
+    expect(inLog('cd projects')).toHaveLength(0)
+    expect(prompt()?.textContent).not.toContain('projects')
+    await act(async () => pending[0]('Reply one.'))
+    await settle()
+  })
+
+  // Catches clear hiding earlier questions while still sending them to
+  // Gemini as history, or keeping the visitor's lines on screen.
+  it('after clear, earlier questions are gone from the log and a new question is sent with no history', async () => {
+    const user = setUpUser()
+    askAssistant.mockResolvedValue('Reply.')
+    render(<ChatWidget />)
+    showChat()
+    await user.click(faqButton(questions[0]))
+    await settle()
+
+    await enter(user, 'clear')
+    expect(inLog(questions[0].text)).toHaveLength(0)
+    await enter(user, 'Anything new?')
+    await settle()
+
+    expect(askAssistant.mock.calls).toEqual([['Anything new?', []]])
+  })
+
+  // Catches the folder living in ChatWindow (which unmounts on close), so
+  // minimizing the chat would drop the visitor back to ~.
+  it('the current folder survives closing and reopening the chat', async () => {
+    const user = userEvent.setup()
+    render(<ChatWidget />)
+    showChat()
+    await enter(user, 'cd projects')
+
+    act(() => closeChat())
+    showChat()
+
+    expect(prompt()?.textContent).toContain('~/projects>')
+  })
+
+  // Catches the commands being undiscoverable: nothing on screen says to
+  // type help, or the hint is hidden from screen readers or lives only in
+  // the log (where clear would remove it).
+  it('shows a hint mentioning help outside the log, readable by screen readers', () => {
+    render(<ChatWidget />)
+    showChat()
+
+    expect(visibleTextOutsideLog().join(' ')).toMatch(/\bhelp\b/i)
   })
 })
