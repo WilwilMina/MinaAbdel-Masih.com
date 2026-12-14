@@ -1,10 +1,10 @@
 /*
   chatUi — whether the chat window is open.
 
-  ChatWidget.jsx renders both the launcher button and the window, but other
-  parts of the page will open the chat too, so the open/closed state sits
-  here, outside any one component. Components read it with useChatOpen();
-  anything can call openChat() or closeChat().
+  The open/closed state sits here, outside any one component, so the
+  launcher (ChatWidget.jsx) and the window (ChatWindow.jsx) share it, and
+  anything else on the page could open the chat later. Components read it
+  with useChatOpen(); anything can call openChat() or closeChat().
 
   Starts closed on every visit; nothing is saved.
 */

@@ -13,7 +13,7 @@ import './Projects.css'
 
 function ProjectsSection() {
   return (
-    <section id="projects" className="section-frosted">
+    <section id="projects" className="section-band">
       <div className="section-inner">
         <header className="projects-head">
           <span className="eyebrow">LEVEL SELECT</span>

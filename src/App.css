@@ -29,8 +29,8 @@ body {
   background:
     repeating-linear-gradient(
       to bottom,
-      rgba(141, 245, 166, 0.03) 0,
-      rgba(141, 245, 166, 0.03) 1px,
+      var(--scanline) 0,
+      var(--scanline) 1px,
       transparent 1px,
       transparent 3px
     ),
@@ -73,16 +73,18 @@ button {
   background: none;
 }
 
+/* Positioned, so anything placed absolutely inside them (screen-reader-only
+   text, the contact form's spam trap) is anchored to its own part of the
+   page and cannot stretch the page's scroll area. */
 main,
 #footer {
   position: relative;
 }
 
 /* ─── Raised section band ────────────────────────────────────────
-   Alternating sections sit on the raised surface with a border above and
-   below, so each one has a clear edge. (The class name is from the old
-   frosted-glass look; it is renamed when the sections are converted.) */
-.section-frosted {
+   Alternating sections (Projects, About) sit on the raised surface with a
+   border above and below, so each one has a clear edge. */
+.section-band {
   background: var(--surface);
   border-top: var(--border-w) solid var(--border-dim);
   border-bottom: var(--border-w) solid var(--border-dim);
@@ -124,11 +126,6 @@ main,
   text-transform: uppercase;
   color: var(--green);
   margin-bottom: 1rem;
-}
-
-/* The highlighted word in a heading. Flat green: no gradient text. */
-.accent-text {
-  color: var(--green);
 }
 
 /* ─── Labelled line ──────────────────────────────────────────────

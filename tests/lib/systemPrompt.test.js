@@ -1,3 +1,5 @@
+// @vitest-environment node
+// (No page is rendered here, so this file skips the slower browser-like setup.)
 /* The system prompt is everything the assistant knows. These tests pin what
    it is told about where each project's source lives — get a branch wrong and
    the model tells a recruiter a private repo is public, or hands out a URL
@@ -15,8 +17,6 @@ vi.mock('../../src/data/projects.js', async (importOriginal) => ({
       kicker: 'Demo',
       title: 'Public Thing',
       desc: 'Does public things.',
-      image: '/pics/pub.png',
-      alt: 'Public Thing',
       tags: ['Go'],
       github: 'https://github.com/someone/public-thing',
     },
@@ -46,7 +46,7 @@ vi.mock('../../src/data/projects.js', async (importOriginal) => ({
   ],
 }))
 
-const { buildSystemPrompt } = await import('../../api/chat.js')
+const { buildSystemPrompt } = await import('../../src/lib/systemPrompt.js')
 
 const lineFor = (title) =>
   buildSystemPrompt()

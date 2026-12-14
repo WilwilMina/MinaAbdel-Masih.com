@@ -7,10 +7,12 @@
 
   Tests live in tests/ rather than next to the components so src/ stays
   exactly "what ships", and so scripts/check-assets.mjs (which scans src/ for
-  /images/ references) never trips over a made-up path in a fixture.
+  /images/ and /tech/ references) never trips over a made-up path in a
+  fixture.
 
   maxWorkers is capped so a test run leaves the rest of the machine usable.
-  The suite is small on purpose — it should finish in seconds.
+  A full run takes about half a minute, most of it starting jsdom for each
+  file; files that need no page opt out with `// @vitest-environment node`.
 
   Coverage (`npm run test:coverage`) is a report, not a gate: no thresholds.
   The 3D canvas is left out because jsdom has no WebGL to run it in.

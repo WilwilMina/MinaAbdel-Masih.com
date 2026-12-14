@@ -1,5 +1,5 @@
-/* Real-browser checks for package SITE-WIDE, plus confirmation of earlier
-   packages that jsdom cannot give (computed CSS, real focus, real network).
+/* Real-browser checks across the whole site: the things jsdom cannot show
+   (computed CSS, real keyboard focus, real network requests).
 
    Reduced motion is requested for every test except the 3D one, so the
    skills section stays on its pills and nothing here depends on WebGL.
@@ -11,67 +11,47 @@ import { answers, questions } from '../src/data/faq.js'
 test.use({ reducedMotion: 'reduce' })
 
 const GOOGLE_FONTS = new Set(['fonts.googleapis.com', 'fonts.gstatic.com'])
-const unquote = (name) => name.trim().replace(/^["']|["']$/g, '')
 
-test('R1/R2: icons are self-hosted and render their glyphs', async ({ page, baseURL }) => {
-  const ownHost = new URL(baseURL).host
+// The skill pills draw inline SVGs; Font Awesome is gone. Only a real browser
+// can show the icons have a size on screen and that no icon font is fetched.
+test('R1/R2: the skill pill icons are inline SVGs that render, and no icon font is downloaded', async ({ page, baseURL }) => {
+  const ownOrigin = new URL(baseURL).origin
+  const iconFonts = []
+  // Any host other than the site itself and Google Fonts. The security
+  // policy in vercel.json allows no others, so a new one would be blocked
+  // on the live site; this catches it here first.
   const foreign = []
   page.on('request', (req) => {
     const url = new URL(req.url())
-    if (!/^https?:$/.test(url.protocol)) return
-    if (url.host === ownHost || GOOGLE_FONTS.has(url.hostname)) return
-    foreign.push(url.href)
+    if (!/^https?:$/.test(url.protocol) || GOOGLE_FONTS.has(url.hostname)) return
+    if (url.origin !== ownOrigin) foreign.push(url.href)
+    // Font Awesome's files are named fa-solid-900.woff2, fa-brands-400.woff2
+    // and so on. Matched on a path segment that starts with "fa-", not on
+    // "fa-" anywhere, since a Vite content hash can contain those letters.
+    const fontAwesome = /(^|\/)fa-/.test(url.pathname) || /fontawesome/i.test(url.pathname)
+    // The site's own fonts all come from Google, so it should serve no .woff2.
+    const ownFont = url.origin === ownOrigin && url.pathname.endsWith('.woff2')
+    if (fontAwesome || ownFont) iconFonts.push(url.href)
   })
 
-  await page.goto('/')
+  await page.goto('/', { waitUntil: 'networkidle' })
 
-  // One solid and one brands icon. The skill pills are the only Font Awesome
-  // icons left on the site (reduced motion keeps the skills section on its
-  // pills); the hero, Contact, the footer and the chat have none.
-  for (const selector of ['#skills .skill-pill i.fa-brands', '#skills .skill-pill i.fa-solid']) {
-    const readGlyph = () =>
-      page.locator(selector).first().evaluate((el) => {
-        const s = getComputedStyle(el, '::before')
-        return { family: s.fontFamily, weight: s.fontWeight, content: s.content }
-      })
-    // Polled: the old kit injects its stylesheets after load.
-    await expect.poll(async () => (await readGlyph()).family, { message: selector }).toMatch(/Font Awesome/)
-    const glyph = await readGlyph()
-    expect(['none', 'normal', '""'], `${selector} has a glyph`).not.toContain(glyph.content)
+  // Reduced motion keeps the skills section on its nine pills.
+  const icons = page.locator('#skills .skill-pill svg')
+  await expect(icons).toHaveCount(9)
+  const sizes = await icons.evaluateAll((svgs) =>
+    svgs.map((svg) => {
+      const box = svg.getBoundingClientRect()
+      return { width: box.width, height: box.height }
+    })
+  )
+  sizes.forEach((size, i) => {
+    expect(size.width, `pill ${i + 1} icon width`).toBeGreaterThan(0)
+    expect(size.height, `pill ${i + 1} icon height`).toBeGreaterThan(0)
+  })
 
-    const family = unquote(glyph.family.split(',')[0])
-    await expect
-      .poll(
-        () =>
-          page.evaluate(
-            ({ family, weight }) =>
-              document.fonts.check(`${weight} 16px "${family}"`) &&
-              [...document.fonts].some(
-                (f) => f.family.replace(/^["']|["']$/g, '') === family && f.status === 'loaded'
-              ),
-            { family, weight: glyph.weight }
-          ),
-        { message: `${family} (${glyph.weight}) loaded for ${selector}` }
-      )
-      .toBe(true)
-  }
-
+  expect(iconFonts).toEqual([])
   expect(foreign).toEqual([])
-
-  // The icon styles (about 22 kB compressed) must not sit in the stylesheet
-  // that index.html links, because that one blocks first paint: measured on
-  // a slow connection it cost about 85 ms. They load in their own file, after
-  // the page has rendered — which is also how the old kit delivered them.
-  const blocking = await page.evaluate(async () => {
-    const html = await (await fetch('/')).text()
-    const hrefs = [...html.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="(\/assets\/[^"]+\.css)"/g)].map(
-      (m) => m[1]
-    )
-    const sheets = await Promise.all(hrefs.map(async (href) => (await fetch(href)).text()))
-    return { count: hrefs.length, withIconRules: hrefs.filter((_, i) => sheets[i].includes('Font Awesome')) }
-  })
-  expect(blocking.count, 'index.html links its own stylesheet').toBeGreaterThan(0)
-  expect(blocking.withIconRules, 'render-blocking stylesheets that carry the icon rules').toEqual([])
 })
 
 test.describe('3D skills', () => {

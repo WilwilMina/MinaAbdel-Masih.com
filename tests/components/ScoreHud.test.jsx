@@ -1,7 +1,7 @@
 /* ScoreHud: the "projects explored" scoreboard in the nav. Ten segments (one
    lit per explored project, hidden from screen readers), the count as text,
    and a hint that turns into a bonus button once every project is explored.
-   The chat launcher lives in ChatWidget, not here. Driven by the real
+   Driven by the real
    progress store. Its axe check runs as part of Nav's. */
 import { beforeEach, describe, expect, it } from 'vitest'
 import { act, render, renderHook, screen } from '@testing-library/react'

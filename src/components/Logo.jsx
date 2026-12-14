@@ -3,7 +3,7 @@
   Drawn inline as SVG rectangles on a 16 x 13 grid, so it stays sharp at any
   size and needs no image file. It is decoration: whatever it sits beside
   (the MINA.EXE wordmark in the nav) carries the name for screen readers.
-  Props: `className` (optional) to size or place it; defaults to the nav size.
+  No props. Its size is set in Logo.css.
 */
 import { toRects } from '../lib/pixels.js'
 import './Logo.css'
@@ -36,10 +36,10 @@ const LETTERS = [
 const MONITOR_RECTS = toRects(MONITOR)
 const LETTER_RECTS = LETTERS.flatMap((letter) => toRects(letter.rows, letter.col, letter.row))
 
-function Logo({ className = '' }) {
+function Logo() {
   return (
     <svg
-      className={`crt-logo ${className}`.trim()}
+      className="crt-logo"
       viewBox="0 0 16 13"
       shapeRendering="crispEdges"
       aria-hidden="true"

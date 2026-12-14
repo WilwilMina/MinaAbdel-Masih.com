@@ -6,6 +6,45 @@
    The look is a retro terminal: phosphor green on near-black, amber for
    stats and achievements, square corners and hard offset "pixel" shadows.
    No glow, no blur, no gradient text. */
+
+/* ─── Stand-in fonts ────────────────────────────────────────────
+   The three web fonts arrive a moment after the page. Until then the text
+   is drawn in a font already on the device, and if that font is wider or
+   taller the page jumps when the real one lands (the name in the hero used
+   to wrap onto two lines, then snap back, moving everything under it).
+
+   Each stand-in below is the device's Courier-like font, resized to take up
+   the same room as the web font it covers for: `size-adjust` matches the
+   width of the letters, the two overrides match the height of a line. (The
+   Plex stand-in needs no size-adjust: Courier and Plex Mono letters are the
+   same width.) The numbers were measured in a browser against the real
+   fonts; if a web font is ever swapped for another, measure again. */
+@font-face {
+  font-family: 'VT323 Fallback';
+  src: local('Courier New'), local('Courier'), local('Liberation Mono'), local('Droid Sans Mono');
+  size-adjust: 66.67%;
+  ascent-override: 120%;
+  descent-override: 30%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Silkscreen Fallback';
+  src: local('Courier New'), local('Courier'), local('Liberation Mono'), local('Droid Sans Mono');
+  size-adjust: 112.96%;
+  ascent-override: 91.2%;
+  descent-override: 22.1%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Plex Fallback';
+  src: local('Courier New'), local('Courier'), local('Liberation Mono'), local('Droid Sans Mono');
+  ascent-override: 103%;
+  descent-override: 28%;
+  line-gap-override: 0%;
+}
+
 :root {
   /* Palette */
   --bg:            #0a0d0b;   /* page background                          */
@@ -18,12 +57,14 @@
   --amber-border:  #5a4c1e;   /* borders around amber elements            */
   --border-dim:    #23422c;   /* decorative borders and pixel shadows     */
   --border-mid:    #3d6b4a;   /* borders that must be seen: form fields   */
+  /* The barely-lit row of the CRT scanlines behind the page and the chat. */
+  --scanline:      color-mix(in srgb, var(--green) 3%, transparent);
 
   /* Type. Pixel fonts are for headings, labels and UI chrome only; body
      copy stays in the mono face at a readable size. */
-  --font-display:  'VT323', 'Courier New', monospace;        /* name, titles, quote  */
-  --font-ui:       'Silkscreen', 'Courier New', monospace;   /* nav, labels, buttons */
-  --font-body:     'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --font-display:  'VT323', 'VT323 Fallback', 'Courier New', monospace;            /* name, titles, quote  */
+  --font-ui:       'Silkscreen', 'Silkscreen Fallback', 'Courier New', monospace;  /* nav, labels, buttons */
+  --font-body:     'IBM Plex Mono', 'Plex Fallback', 'Courier New', ui-monospace, monospace;
 
   --text-body:     1rem;      /* 16px; never below 15px for body copy     */
   --text-small:    0.9375rem; /* 15px                                     */

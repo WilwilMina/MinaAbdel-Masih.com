@@ -1,6 +1,6 @@
 /*
-  main.jsx — entry point. Mounts <App /> into #root, then loads the icon
-  styles (see icons.js for why they are loaded separately).
+  main.jsx — entry point. Mounts <App /> into #root. App.css brings in the
+  global styles and, through tokens.css, the colours and fonts.
 */
 import React from 'react'
 import ReactDOM from 'react-dom/client'
@@ -12,6 +12,3 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <App />
   </React.StrictMode>,
 )
-
-// After the first render, so the icon styles never hold up first paint.
-import('./icons.js')

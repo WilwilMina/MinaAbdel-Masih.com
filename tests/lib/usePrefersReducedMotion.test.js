@@ -2,7 +2,7 @@
    motion, live-updating, and safe where matchMedia does not exist. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
-import usePrefersReducedMotion from '../../src/lib/usePrefersReducedMotion.js'
+import { usePrefersReducedMotion } from '../../src/lib/usePrefersReducedMotion.js'
 import { stubMatchMedia } from '../helpers/matchMedia.js'
 
 afterEach(() => vi.unstubAllGlobals())

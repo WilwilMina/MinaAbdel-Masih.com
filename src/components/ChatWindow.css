@@ -101,7 +101,7 @@
   background-image: repeating-linear-gradient(
     to bottom,
     transparent 0 3px,
-    color-mix(in srgb, var(--green) 4%, transparent) 3px 4px
+    var(--scanline) 3px 4px
   );
   scrollbar-width: thin;
   scrollbar-color: var(--border-mid) transparent;

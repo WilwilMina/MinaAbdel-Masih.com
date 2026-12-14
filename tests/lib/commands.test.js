@@ -1,3 +1,5 @@
+// @vitest-environment node
+// (No page is rendered here, so this file skips the slower browser-like setup.)
 /* runCommand(input, cwd) — the eight terminal commands the chat prompt
    understands (help, ls, cd, pwd, cat, open, whoami, clear), run against a
    tiny pretend file system:

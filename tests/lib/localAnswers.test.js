@@ -1,3 +1,5 @@
+// @vitest-environment node
+// (No page is rendered here, so this file skips the slower browser-like setup.)
 /* localAnswer(text) — the chat's offline answers, built from the site's own
    data files. The widget uses it when Gemini cannot be reached.
 

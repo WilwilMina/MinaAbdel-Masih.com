@@ -71,9 +71,9 @@ describe('AboutSection', () => {
     render(<AboutSection />)
 
     const experience = listAfter(h3('Experience'))
-    expect(about.experience.map((e) => e.org)).toEqual(['Walgreens', 'Zaki Technology'])
+    expect(about.jobs.map((e) => e.org)).toEqual(['Walgreens', 'Zaki Technology'])
     expect(experience).toHaveLength(2)
-    about.experience.forEach((e, i) => {
+    about.jobs.forEach((e, i) => {
       expect(experience[i]).toContain(e.org)
       expect(experience[i]).toContain(e.detail)
     })

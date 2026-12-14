@@ -18,6 +18,7 @@ import { useEffect, useRef, useState } from 'react'
 import { questions } from '../data/faq.js'
 import { MAX_MESSAGE_CHARS } from '../data/chatLimits.js'
 import { closeChat } from '../lib/chatUi.js'
+import { useMediaQuery } from '../lib/useMediaQuery.js'
 import { usePageInert } from '../lib/usePageInert.js'
 import ChatLine from './ChatLine.jsx'
 import PixelIcon from './PixelIcon.jsx'
@@ -33,7 +34,7 @@ function ChatWindow({ session }) {
   const bodyRef = useRef(null)
   const inputRef = useRef(null)
 
-  usePageInert(windowRef, FULL_SCREEN)
+  usePageInert(windowRef, useMediaQuery(FULL_SCREEN))
 
   useEffect(() => {
     windowRef.current?.focus()

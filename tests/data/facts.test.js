@@ -1,3 +1,5 @@
+// @vitest-environment node
+// (No page is rendered here, so this file skips the slower browser-like setup.)
 /* Runs against the real data files. Pins the corrected profile facts (degree,
    minor, class rank, job titles, certifications) and the current project
    list, so a stale line, such as the old AI concentration, Math minor or a
@@ -12,7 +14,7 @@ import { now } from '../../src/data/now.js'
 import { answers } from '../../src/data/faq.js'
 import { certifications } from '../../src/data/skills.js'
 import { allProjects } from '../../src/data/projects.js'
-import { buildSystemPrompt } from '../../api/chat.js'
+import { buildSystemPrompt } from '../../src/lib/systemPrompt.js'
 
 // Imported lazily so the rest of this file still runs if hero.js is missing;
 // the hero scan below then fails on its own. The path sits in a variable
@@ -143,7 +145,7 @@ describe('retired phrases', () => {
       experience,
       notes,
       paragraphs: about.paragraphs,
-      aboutExperience: about.experience,
+      aboutJobs: about.jobs,
       academics: about.academics,
       honors: about.honors,
       interests: about.interests,
@@ -183,7 +185,7 @@ describe('assistant prompt', () => {
     expect(missing).toEqual([])
   })
   // That the prompt reads `featured` and `sideQuests` (not the old tier
-  // exports) is pinned in tests/api/chat.test.js.
+  // exports) is pinned in tests/lib/systemPrompt.test.js.
 
   // Catches the model being asked "what is he working on", "what is he
   // learning", "what keyboard" or "what was hard about it / is it finished"

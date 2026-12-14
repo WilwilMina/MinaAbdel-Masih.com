@@ -33,7 +33,9 @@
 
 /* On anything narrower than a wide laptop the button shrinks to the icon
    alone, so it covers as little of the page as possible. The label stays in
-   the page for screen readers. */
+   the page for screen readers: the rules on it below are the same as the
+   shared .visually-hidden class, written out because they only apply at
+   this width. */
 @media (max-width: 1100px) {
   .chat-launcher {
     width: 48px;

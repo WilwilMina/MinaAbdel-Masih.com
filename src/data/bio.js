@@ -1,11 +1,13 @@
 /* Mina's profile — facts that don't live in projects.js or skills.js, and the
    one place contact details are typed.
 
-   Two readers:
-     the site       Hero, ContactForm, Footer and ChatWidget render the contact
-                    fields (email, linkedin, github, resume).
-     the assistant  api/chat.js builds its prompt from `bio`, `experience` and
-                    `notes`. It does not use `resume`.
+   Readers:
+     the page       Hero, ContactLinks, Footer and Achievement show the name
+                    and the contact fields (email, linkedin, github, resume).
+     the chat       lib/systemPrompt.js builds the AI's instructions from
+                    `bio`, `experience` and `notes`. lib/localAnswers.js,
+                    lib/commands.js and lib/useChatSession.js answer from
+                    the same fields without the AI.
 
    Every line must be true and already public on the site; the assistant is
    instructed never to state anything outside its context. */
@@ -25,7 +27,6 @@ export const bio = {
   email: 'minarouma@gmail.com',
   linkedin: 'https://www.linkedin.com/in/mina-abdel-masih-93a443217',
   github: 'https://github.com/WilwilMina',
-  site: 'https://MinaAbdel-Masih.com',
   // Served from public/. Case-sensitive on Vercel — `npm run check:assets`
   // verifies this path resolves.
   resume: '/images/Minas_Resume.pdf',

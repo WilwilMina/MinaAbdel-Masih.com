@@ -12,9 +12,12 @@
   rendering when off-screen. If the chunk fails to load, the pills stay.
   No props.
 */
-import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useRef } from 'react'
 import { stack, alsoUsed, certifications } from '../data/skills.js'
+import { useMediaQuery } from '../lib/useMediaQuery.js'
+import { useNearViewport } from '../lib/useNearViewport.js'
 import ErrorBoundary from './ErrorBoundary.jsx'
+import SkillIcon from './SkillIcon.jsx'
 import './Skills.css'
 
 const SkillsCanvas = lazy(() => import('./canvas/SkillsCanvas.jsx'))
@@ -22,57 +25,12 @@ const SkillsCanvas = lazy(() => import('./canvas/SkillsCanvas.jsx'))
 const withLogos = stack.filter((s) => s.texture)
 const withoutLogos = stack.filter((s) => !s.texture)
 
-/* True while the media query matches; updates if the window changes. */
-function useMediaQuery(query) {
-  const [matches, setMatches] = useState(false)
-
-  useEffect(() => {
-    const list = window.matchMedia(query)
-    const update = () => setMatches(list.matches)
-
-    update()
-    list.addEventListener('change', update)
-    return () => list.removeEventListener('change', update)
-  }, [query])
-
-  return matches
-}
-
-/* Latches true the first time `ref` comes within 600px of the viewport.
-   Only watches while `enabled`. Without IntersectionObserver it is true
-   straight away. */
-function useNearViewport(ref, enabled) {
-  const [near, setNear] = useState(false)
-
-  useEffect(() => {
-    if (!enabled || near) return
-    if (typeof window.IntersectionObserver !== 'function') {
-      setNear(true)
-      return
-    }
-    const observer = new window.IntersectionObserver(
-      (entries) => {
-        // The first report after observe() is often "not intersecting".
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setNear(true)
-          observer.disconnect()
-        }
-      },
-      { rootMargin: '600px 0px' }
-    )
-    observer.observe(ref.current)
-    return () => observer.disconnect()
-  }, [ref, enabled, near])
-
-  return near
-}
-
 function SkillPills({ items }) {
   return (
     <div className="skills-grid">
       {items.map((skill) => (
         <div className="skill-pill" key={skill.label}>
-          <i className={skill.icon} aria-hidden="true"></i> {skill.label}
+          <SkillIcon name={skill.icon} /> {skill.label}
         </div>
       ))}
     </div>

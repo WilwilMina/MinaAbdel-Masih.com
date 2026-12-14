@@ -4,7 +4,8 @@
    ChatWindow.css.)
    ───────────────────────────────────────────────────────────── */
 
-/* One line of the conversation: who is speaking, then what they said. */
+/* A reply or a question: the speaker's tag in a narrow column, then the
+   text. */
 .chat-line {
   display: grid;
   grid-template-columns: 3.5rem minmax(0, 1fr);

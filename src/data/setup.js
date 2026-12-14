@@ -1,4 +1,5 @@
 /* Mina's desk setup — the "Loadout" block at the end of the About section.
+   The chat reads the list too (lib/systemPrompt.js and lib/localAnswers.js).
 
    Edit the list by hand when the gear changes. `photo` is null until there is
    a real picture of the desk: save one under public/images/ (WebP, about

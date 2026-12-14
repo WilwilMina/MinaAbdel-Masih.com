@@ -18,7 +18,7 @@ import { allProjects } from '../data/projects.js'
 const KEY = 'mina.explored'
 const IDS = allProjects.map((project) => project.id)
 
-export const TOTAL = IDS.length
+const TOTAL = IDS.length
 
 const listeners = new Set()
 

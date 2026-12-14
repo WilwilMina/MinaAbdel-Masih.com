@@ -1,5 +1,7 @@
+// @vitest-environment node
+// (No page is rendered here, so this file skips the slower browser-like setup.)
 /* Runs against the real data/faq.js. A question whose key has no answer would
-   make the chat widget reply with an empty bubble. */
+   make the chat reply with an empty line. */
 import { describe, expect, it } from 'vitest'
 import { questions, answers } from '../../src/data/faq.js'
 

@@ -1,3 +1,5 @@
+// @vitest-environment node
+// (No page is rendered here, so this file skips the slower browser-like setup.)
 /* sendContactMessage — the one place the contact form talks to the Google
    Apps Script that appends a row to the Sheet.
 
@@ -9,7 +11,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { sendContactMessage } from '../../src/lib/contact.js'
 
-// The live endpoint, copied by hand from ContactForm.jsx before the move.
+// The live endpoint; it must match the one in src/lib/contact.js.
 // A typo here would silently break the real form, so it is checked exactly.
 const SCRIPT_URL =
   'https://script.google.com/macros/s/AKfycbwek2sckAfbY1mPk9X_K2Upc53cqIP84kW11nxAwUiqjQXoxwU2dDmU4ru1HiPDpDdL/exec'

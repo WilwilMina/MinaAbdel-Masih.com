@@ -1,9 +1,11 @@
-/* Source of truth for the Skills section — consumed by SkillsSection.jsx and
-   by api/chat.js (the assistant's prompt).
+/* Source of truth for the Skills section. Read by SkillsSection.jsx (the
+   page), and by lib/systemPrompt.js, lib/localAnswers.js and lib/commands.js
+   (what the chat can say about Mina's skills).
 
    `stack` is the short list shown as 3D orbs. `texture` is the logo placed on
-   the orb; `icon` is the Font Awesome glyph used when the same skill is shown
-   as a flat pill (phones, reduced motion, or while the 3D code loads).
+   the orb; `icon` names the small glyph (a key of SKILL_ICONS in
+   components/SkillIcon.jsx) used when the same skill is shown as a flat pill
+   (phones, reduced motion, or while the 3D code loads).
 
    A skill with no `texture` is shown as a pill even on a desktop: a
    technology without its real logo does not get an orb. To give a new skill
@@ -18,15 +20,15 @@
    left to right, top row first. */
 
 export const stack = [
-  { icon: 'fa-brands fa-java',   label: 'Java',                    texture: '/tech/java.png'       },
-  { icon: 'fa-brands fa-python', label: 'Python',                  texture: '/tech/python.png'     },
-  { icon: 'fa-solid fa-c',       label: 'C',                       texture: '/tech/c.png'          },
-  { icon: 'fa-brands fa-js',     label: 'JavaScript / TypeScript', texture: '/tech/js.png', short: 'JS / TS' },
-  { icon: 'fa-brands fa-react',  label: 'React',                   texture: '/tech/react.png'      },
-  { icon: 'fa-solid fa-leaf',    label: 'Spring Boot',             texture: '/tech/springboot.png' },
-  { icon: 'fa-solid fa-cube',    label: 'three.js',                texture: '/tech/threejs.png'    },
-  { icon: 'fa-brands fa-git-alt', label: 'Git',                    texture: '/tech/git.png'        },
-  { icon: 'fa-solid fa-terminal', label: 'Claude Code',            texture: '/tech/claudecode.png' },
+  { icon: 'java',     label: 'Java',                    texture: '/tech/java.png'       },
+  { icon: 'python',   label: 'Python',                  texture: '/tech/python.png'     },
+  { icon: 'c',        label: 'C',                       texture: '/tech/c.png'          },
+  { icon: 'js',       label: 'JavaScript / TypeScript', texture: '/tech/js.png', short: 'JS / TS' },
+  { icon: 'react',    label: 'React',                   texture: '/tech/react.png'      },
+  { icon: 'leaf',     label: 'Spring Boot',             texture: '/tech/springboot.png' },
+  { icon: 'cube',     label: 'three.js',                texture: '/tech/threejs.png'    },
+  { icon: 'git',      label: 'Git',                     texture: '/tech/git.png'        },
+  { icon: 'terminal', label: 'Claude Code',             texture: '/tech/claudecode.png' },
 ]
 
 /* Tools Mina has used in a project or a job but that do not get an orb.

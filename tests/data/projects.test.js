@@ -1,3 +1,5 @@
+// @vitest-environment node
+// (No page is rendered here, so this file skips the slower browser-like setup.)
 /* data/projects.js: the ten projects (four featured "level select" cards and
    six side quests), what each one links to, and the facts the owner has
    corrected. Runs against the real file, so a stray field, a dead link or a

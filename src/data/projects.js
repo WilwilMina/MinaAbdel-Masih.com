@@ -1,6 +1,10 @@
-/* Source of truth for every project on the site — consumed by
-   ProjectsSection.jsx (cards and rows), ProjectModal.jsx (the detail window),
-   lib/progress.js (the scoreboard) and api/chat.js (the assistant's prompt).
+/* Source of truth for every project on the site. Read by:
+     ProjectsSection.jsx   lays out the cards (QuestCard) and rows (SideQuest)
+     ProjectModal.jsx      the detail window
+     lib/progress.js       the scoreboard counts these ids
+     lib/systemPrompt.js   what the AI is told about each project
+     lib/localAnswers.js   the chat's offline answers
+     lib/commands.js       the chat's "ls", "cat" and "open" commands
 
    `featured` are the four large cards; `sideQuests` are the six list rows.
    Every project opens the same detail window, which shows only the fields a

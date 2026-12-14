@@ -60,8 +60,6 @@ function Ball({ texture, label, position, color }) {
       <Float speed={1.5} rotationIntensity={0.5} floatIntensity={1.1}>
         <mesh
           ref={meshRef}
-          castShadow
-          receiveShadow
           onPointerDown={(e) => {
             e.stopPropagation()
             dragging.current = true

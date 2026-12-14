@@ -6,16 +6,12 @@
   Everything is visible as soon as the page loads; nothing fades in.
   No props.
 */
+import ExternalLink from './ExternalLink.jsx'
 import PixelIcon from './PixelIcon.jsx'
 import { bio } from '../data/bio.js'
 import { label, intro, stats } from '../data/hero.js'
 import { now } from '../data/now.js'
 import './Hero.css'
-
-const NEW_TAB = { target: '_blank', rel: 'noopener noreferrer' }
-
-// Said by screen readers after each button's label; not shown on screen.
-const newTabNote = <span className="visually-hidden"> (opens in a new tab)</span>
 
 function Hero() {
   return (
@@ -41,15 +37,15 @@ function Hero() {
         </dl>
 
         <div className="hero-actions">
-          <a href={bio.resume} className="btn btn-primary" {...NEW_TAB}>
-            <PixelIcon name="play" /> PRESS START: RESUME{newTabNote}
-          </a>
-          <a href={bio.github} className="btn btn-outline" {...NEW_TAB}>
-            GITHUB{newTabNote}
-          </a>
-          <a href={bio.linkedin} className="btn btn-outline" {...NEW_TAB}>
-            LINKEDIN{newTabNote}
-          </a>
+          <ExternalLink href={bio.resume} className="btn btn-primary">
+            <PixelIcon name="play" /> PRESS START: RESUME
+          </ExternalLink>
+          <ExternalLink href={bio.github} className="btn btn-outline">
+            GITHUB
+          </ExternalLink>
+          <ExternalLink href={bio.linkedin} className="btn btn-outline">
+            LINKEDIN
+          </ExternalLink>
         </div>
 
         <p className="hero-now">

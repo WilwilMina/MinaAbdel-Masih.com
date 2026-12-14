@@ -25,6 +25,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { stubMatchMedia } from '../helpers/matchMedia.js'
 import { axeViolations } from '../helpers/axe.js'
+import SkillIcon from '../../src/components/SkillIcon.jsx'
 
 const chunkRequested = vi.fn()
 const SKILLS_DATA = '../../src/data/skills.js'
@@ -240,11 +241,12 @@ describe('SkillsSection — loading the 3D canvas', () => {
   })
 
   /* Three logo skills, so the wide answer (ceil(3 / 2) = 2) differs from the
-     fallback (4). Catches a hard-coded 4, or ceil(n / 2) at every width. */
+     fallback (4). Catches a hard-coded 4, ceil(n / 2) at every width, or the
+     breakpoint moved off 900px (measured at 900 and 899). */
   it('lays the orbs out in ceil(n / 2) columns from 900px wide and in 4 columns below that', async () => {
     const stack = ['Alpha', 'Beta', 'Gamma'].map((label) => ({
       label,
-      icon: 'fa-solid fa-circle',
+      icon: 'cube',
       texture: `/tech/${label.toLowerCase()}.png`,
     }))
     const columnsAt = async (width) => {
@@ -257,8 +259,27 @@ describe('SkillsSection — loading the 3D canvas', () => {
       return columns
     }
 
-    expect(await columnsAt(1440)).toBe('2')
-    expect(await columnsAt(800)).toBe('4')
+    expect(await columnsAt(900)).toBe('2')
+    expect(await columnsAt(899)).toBe('4')
+  })
+
+  /* Catches the 700px breakpoint drifting (phones in landscape paying for
+     WebGL, or small laptops losing the orbs), and the "Drag an orb" hint
+     shown over pills that cannot be dragged. IntersectionObserver is absent,
+     so an allowed canvas loads at once. */
+  it.each([
+    [699, false],
+    [700, true],
+  ])('at %ipx wide, offers the 3D orbs and their drag hint: %s', async (width, offered) => {
+    stubMatchMedia({ reducedMotion: false, width })
+    vi.stubGlobal('IntersectionObserver', undefined)
+    await renderFreshSection()
+    await act(async () => {}) // let a requested chunk resolve
+
+    expect({
+      canvas: screen.queryByTestId('skills-canvas') !== null,
+      hint: screen.queryByText('Drag an orb to spin it.') !== null,
+    }).toEqual({ canvas: offered, hint: offered })
   })
 })
 
@@ -271,11 +292,12 @@ describe('SkillsSection — content', () => {
 
   /* Catches the old "Tech Stack" / "Skills & Tools" headings coming back, a
      removed skill (Microsoft Office, Google Workspace, Eclipse ...) coming
-     back as a pill, a skill going missing, or a pill losing its icon. R3:
-     the icon sits beside the visible label, so it must be aria-hidden or a
-     screen reader may read out its private-use glyph. These pills are the
-     only Font Awesome icons left on the site. */
-  it('shows the INVENTORY label, a SKILLS heading and the nine stack skills as pills, in order, each with an aria-hidden icon', async () => {
+     back as a pill, a skill going missing, or a pill losing its icon (for
+     example SkillIcon handed the wrong prop, so it renders nothing). R3: the
+     icon sits beside the visible label, so it must be aria-hidden and add
+     no text of its own. The pills draw inline SVGs; a leftover Font Awesome
+     <i> would show as an empty box now that the font is gone. */
+  it('shows the INVENTORY label, a SKILLS heading and the nine stack skills as pills, in order, each with one aria-hidden SVG icon', async () => {
     const { container } = await renderNarrow()
 
     expect(screen.getByText('INVENTORY')).toBeTruthy()
@@ -293,11 +315,34 @@ describe('SkillsSection — content', () => {
       'Git',
       'Claude Code',
     ])
-    const withIcon = [...container.querySelectorAll('.skill-pill')].filter((pill) => {
-      const icon = pill.querySelector('i')
-      return /\bfa-/.test(icon?.className ?? '') && icon.getAttribute('aria-hidden') === 'true'
-    })
+    const withIcon = [...container.querySelectorAll('.skill-pill')].filter(
+      (pill) =>
+        pill.querySelectorAll('svg').length === 1 &&
+        pill.querySelectorAll('svg[aria-hidden="true"]').length === 1 &&
+        pill.querySelector('i') === null
+    )
     expect(withIcon).toHaveLength(9)
+  })
+
+  /* Catches the pills drawing the right number of icons but the wrong ones:
+     every pill given the same glyph, or the list shifted by one. Compared
+     with what the real SkillIcon draws for each name, typed out here. */
+  it('draws each pill with its own skill\'s glyph', async () => {
+    const { container } = await renderNarrow()
+    const drawing = (svg) => [...svg.querySelectorAll('path')].map((p) => p.getAttribute('d')).join(' ')
+    const expected = ['java', 'python', 'c', 'js', 'react', 'leaf', 'cube', 'git', 'terminal'].map((name) => {
+      const { container: alone, unmount } = render(<SkillIcon name={name} />)
+      const d = drawing(alone.querySelector('svg'))
+      unmount()
+      return d
+    })
+
+    const drawn = [...container.querySelectorAll('.skill-pill')].map((pill) => {
+      const svg = pill.querySelector('svg')
+      return svg ? drawing(svg) : null
+    })
+
+    expect(drawn).toEqual(expected)
   })
 
   it('lists the "Also used" tools and the four certifications under their own headings, as plain lists, not cards', async () => {

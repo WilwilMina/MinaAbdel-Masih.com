@@ -1,3 +1,5 @@
+// @vitest-environment node
+// (No page is rendered here, so this file skips the slower browser-like setup.)
 /* The /api/chat request handler: the checks that stop cheap abuse, and the
    exact turn that reaches Gemini.
 
@@ -6,7 +8,8 @@
    test in this file, so each request gets its own client IP unless a test is
    deliberately reusing one. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import handler, { buildSystemPrompt } from '../../api/chat.js'
+import handler from '../../api/chat.js'
+import { buildSystemPrompt } from '../../src/lib/systemPrompt.js'
 
 const UNAVAILABLE = 'The assistant is unavailable right now.'
 const HOST = 'portfolio.test'

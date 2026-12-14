@@ -6,13 +6,13 @@
   The photo and bio stack into one column on narrow screens (About.css).
   No props.
 */
-import { photo, paragraphs, experience, academics, honors } from '../data/about.js'
+import { photo, paragraphs, jobs, academics, honors } from '../data/about.js'
 import { setup } from '../data/setup.js'
 import './About.css'
 
 function AboutSection() {
   return (
-    <section id="about" className="section-frosted">
+    <section id="about" className="section-band">
       <div className="section-inner">
         <header className="about-head">
           <span className="eyebrow">PLAYER PROFILE</span>
@@ -34,7 +34,7 @@ function AboutSection() {
         <div className="info-line">
           <h3 className="info-line-label">Experience</h3>
           <ul className="about-experience">
-            {experience.map((job) => (
+            {jobs.map((job) => (
               <li key={job.org}>
                 <span className="about-org">{job.org}</span> {job.detail}
               </li>

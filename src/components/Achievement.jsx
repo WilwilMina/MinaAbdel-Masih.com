@@ -12,7 +12,8 @@
 import { useEffect, useRef } from 'react'
 import { bio } from '../data/bio.js'
 import { dismissBonus, resetProgress, useProgress } from '../lib/progress.js'
-import usePrefersReducedMotion from '../lib/usePrefersReducedMotion.js'
+import { usePrefersReducedMotion } from '../lib/usePrefersReducedMotion.js'
+import ExternalLink from './ExternalLink.jsx'
 import './Achievement.css'
 
 const COLORS = ['var(--amber)', 'var(--green)', 'var(--text)']
@@ -92,9 +93,9 @@ function Achievement() {
             </p>
 
             <div className="achievement-actions">
-              <a href={bio.resume} className="btn btn-primary" target="_blank" rel="noopener noreferrer">
-                Grab my resume<span className="visually-hidden"> (opens in a new tab)</span>
-              </a>
+              <ExternalLink href={bio.resume} className="btn btn-primary">
+                Grab my resume
+              </ExternalLink>
               <button type="button" className="btn btn-outline" onClick={() => leave(resetProgress)}>
                 Reset
               </button>

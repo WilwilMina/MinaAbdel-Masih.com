@@ -1,13 +1,13 @@
 /* ─── SkillsCanvas ────────────────────────────────────────────
    Wrapper for the shared WebGL canvas plus the drei <Html> labels
-   that sit under each ball. Height is set inline from the row count.
+   that sit under each ball. Height and maximum width are set inline, from
+   the number of rows and columns.
    ───────────────────────────────────────────────────────────── */
 
 .skills-canvas {
   position: relative;
   width: 100%;
   margin: 0 auto;
-  max-width: 720px;
   touch-action: pan-y;   /* let the page scroll on touch, don't trap it */
 }
 

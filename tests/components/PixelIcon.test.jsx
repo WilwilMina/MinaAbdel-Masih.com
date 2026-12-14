@@ -1,5 +1,6 @@
-/* PixelIcon: the arrow glyphs that stand in for ▶ and ▼. They sit inside
-   links and the quote box beside real text, so they must never add to what a
+/* PixelIcon: the small pixel glyphs (play, down, up, star, chat) that stand
+   in for characters like ▶ and ▼. They sit inside links, buttons and the
+   quote box beside real text, so they must never add to what a
    screen reader announces or take a Tab stop. A name with no shape renders
    nothing rather than crashing the page. */
 import { describe, expect, it } from 'vitest'
@@ -7,7 +8,7 @@ import { render } from '@testing-library/react'
 import PixelIcon from '../../src/components/PixelIcon.jsx'
 
 describe('PixelIcon', () => {
-  // Catches a dropped aria-hidden / focusable="false". Both shapes share one
+  // Catches a dropped aria-hidden / focusable="false". Every shape shares one
   // <svg> element, so one shape is enough.
   it('draws a known shape as one hidden, unfocusable SVG', () => {
     const { container } = render(<PixelIcon name="play" />)

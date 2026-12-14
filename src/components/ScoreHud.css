@@ -1,6 +1,6 @@
 /* ─── ScoreHud ────────────────────────────────────────────────
-   The slim scoreboard row under the nav links: a label, ten blocks (amber
-   when that many projects have been opened), the count, and a hint.
+   The slim scoreboard row under the nav links: a label, one block per
+   project (amber when that many have been opened), the count, and a hint.
    On phones it shrinks to the label and the count.
    ───────────────────────────────────────────────────────────── */
 

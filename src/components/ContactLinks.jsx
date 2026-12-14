@@ -1,14 +1,11 @@
 /*
   ContactLinks — the direct ways to reach Mina, shown beside the message
   form: email, LinkedIn, GitHub and the resume. Every address comes from
-  data/bio.js. No props.
+  data/bio.js. No props. Styled in ContactForm.css (.contact-links), with
+  the rest of the Contact section.
 */
+import ExternalLink from './ExternalLink.jsx'
 import { bio } from '../data/bio.js'
-
-const NEW_TAB = { target: '_blank', rel: 'noopener noreferrer' }
-
-// Said by screen readers after a link's text; not shown on screen.
-const newTabNote = <span className="visually-hidden"> (opens in a new tab)</span>
 
 function ContactLinks() {
   return (
@@ -22,25 +19,19 @@ function ContactLinks() {
       <div className="contact-link-row">
         <dt>LINKEDIN</dt>
         <dd>
-          <a href={bio.linkedin} {...NEW_TAB}>
-            LinkedIn profile{newTabNote}
-          </a>
+          <ExternalLink href={bio.linkedin}>LinkedIn profile</ExternalLink>
         </dd>
       </div>
       <div className="contact-link-row">
         <dt>GITHUB</dt>
         <dd>
-          <a href={bio.github} {...NEW_TAB}>
-            GitHub profile{newTabNote}
-          </a>
+          <ExternalLink href={bio.github}>GitHub profile</ExternalLink>
         </dd>
       </div>
       <div className="contact-link-row">
         <dt>RESUME</dt>
         <dd>
-          <a href={bio.resume} {...NEW_TAB}>
-            Resume (PDF){newTabNote}
-          </a>
+          <ExternalLink href={bio.resume}>Resume (PDF)</ExternalLink>
         </dd>
       </div>
     </dl>

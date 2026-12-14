@@ -1,14 +1,16 @@
 /*
   Footer — a "CONTINUE?" sign-off: the section links again (the same list the
   nav uses, data/nav.js), a back-to-top button, one line about how the site
-  was built, and the copyright with the current year.
+  was built, and the copyright with the current year and the name from
+  data/bio.js.
   The back-to-top button smooth-scrolls to the top of the page, or jumps
   straight there when the visitor prefers reduced motion.
   No props.
 */
 import PixelIcon from './PixelIcon.jsx'
+import { bio } from '../data/bio.js'
 import { sections } from '../data/nav.js'
-import usePrefersReducedMotion from '../lib/usePrefersReducedMotion.js'
+import { usePrefersReducedMotion } from '../lib/usePrefersReducedMotion.js'
 import './Footer.css'
 
 function Footer() {
@@ -42,7 +44,7 @@ function Footer() {
 
         <div className="footer-bottom">
           <span>This site: React + Vite, hand-tuned</span>
-          <span>&copy; {year} Mina Abdel-Masih</span>
+          <span>&copy; {year} {bio.name}</span>
         </div>
       </div>
     </footer>

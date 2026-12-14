@@ -1,3 +1,5 @@
+// @vitest-environment node
+// (No page is rendered here, so this file skips the slower browser-like setup.)
 /* askAssistant — the client side of the chat: one POST to /api/chat, a
    plain-text reply back, and an error message that is always safe to show a
    visitor.

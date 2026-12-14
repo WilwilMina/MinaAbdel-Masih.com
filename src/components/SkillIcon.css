@@ -1,0 +1,11 @@
+/* ─── SkillIcon ───────────────────────────────────────────────
+   Sized from the text around it, in the same colour unless the parent sets
+   another (the skill pills make it green).
+   ───────────────────────────────────────────────────────────── */
+.skill-icon {
+  display: inline-block;
+  flex: none;
+  width: 1.1em;
+  height: 1em;
+  fill: currentColor;
+}

@@ -31,6 +31,7 @@ import { openProject } from '../../src/lib/progress.js'
 import { answers, questions } from '../../src/data/faq.js'
 import { MAX_MESSAGE_CHARS } from '../../src/data/chatLimits.js'
 import { axeViolations } from '../helpers/axe.js'
+import { stubMatchMedia } from '../helpers/matchMedia.js'
 
 vi.mock('../../src/data/bio.js', () => import('../fixtures/profile.js'))
 vi.mock('../../src/lib/assistant.js', () => ({ askAssistant: vi.fn() }))
@@ -624,5 +625,32 @@ describe('ChatWidget terminal commands', () => {
     showChat()
 
     expect(visibleTextOutsideLog().join(' ')).toMatch(/\bhelp\b/i)
+  })
+})
+
+/* At 480px and below the window covers the screen (ChatWindow.css), so the
+   page behind it must leave the Tab order. matchMedia is the shared stub,
+   given a viewport width; usePageInert.test.jsx covers which neighbours are
+   skipped and the release. jsdom has no `inert`, so the hook's property is
+   read back as set. */
+describe('ChatWidget on a phone', () => {
+  // Catches the breakpoint drifting from the CSS one (the page stays
+  // reachable behind a full-screen chat at 480px, or goes dead behind a
+  // corner window at 481px), or the window not passing the query at all.
+  it.each([
+    [480, true],
+    [481, false],
+  ])('at %ipx wide, opening the chat makes the page behind it inert: %s', (width, inert) => {
+    stubMatchMedia({ reducedMotion: false, width })
+    render(
+      <>
+        <main data-testid="page" />
+        <ChatWidget />
+      </>
+    )
+
+    showChat()
+
+    expect(screen.getByTestId('page').inert === true).toBe(inert)
   })
 })

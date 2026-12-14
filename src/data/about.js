@@ -1,5 +1,7 @@
-/* Copy for the About section — consumed by AboutSection.jsx. `honors` and
-   `interests` are also given to the assistant (api/chat.js).
+/* Copy for the About section, shown by AboutSection.jsx. The chat reads
+   some of it too: `honors` and `interests` go to the AI (lib/systemPrompt.js),
+   `interests` to the offline answers (lib/localAnswers.js), and `paragraphs`
+   are what "cat about.txt" prints (lib/commands.js).
 
    The bio paragraphs are a draft for Mina to rewrite in his own words; edit
    them here and nothing else needs to change. Every fact in this file must
@@ -19,8 +21,10 @@ export const paragraphs = [
   'Off the keyboard: soccer, the gym, and family.',
 ]
 
-/* One entry per employer: the name, then a short line about the role. */
-export const experience = [
+/* One entry per employer, as shown on the page: the name, then a short line
+   about the role. (bio.js has a fuller `experience` list, with what was done
+   in each job, for the chat. Keep the two in step.) */
+export const jobs = [
   {
     org: 'Walgreens',
     detail: 'Pharmacy Customer Service Associate, 2022 to now, multiple-time Employee of the Month',
@@ -41,8 +45,8 @@ export const honors = [
   { text: 'HackPack, AI Club, App Dev Club, Oriental Orthodox Club, Coptic & Arab Student Associations, Society of Sales Engineers' },
 ]
 
-/* Not shown on the page (the bio covers it); kept for the assistant, so it
-   can answer "what does Mina do outside work". */
+/* Not shown on the page (the bio covers it); kept for the chat, so it can
+   answer "what does Mina do outside work". */
 export const interests = [
   { label: 'Soccer' },
   { label: 'Music' },

@@ -20,7 +20,6 @@ export const bio = {
   email: 'person@test.example',
   linkedin: 'https://linkedin.example/in/test-person',
   github: 'https://github.example/test-person',
-  site: 'https://test.example',
   resume: '/files/test-resume.pdf',
 }
 

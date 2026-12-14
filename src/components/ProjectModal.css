@@ -21,7 +21,7 @@ html:has(.project-modal[open]) {
 }
 
 .project-modal::backdrop {
-  background: rgba(10, 13, 11, 0.85);
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
 }
 
 /* The content scrolls, not the dialog, so a click on the scrollbar is a

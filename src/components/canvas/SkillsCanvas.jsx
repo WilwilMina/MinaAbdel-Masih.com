@@ -29,7 +29,8 @@ const GAP_Y = 3.9
 
 /* The scene's colours come from the site's CSS variables (tokens.css), read
    once when the canvas mounts, so the orbs follow the palette. three.js needs
-   real colour values, not var() references. */
+   real colour values, not var() references. The hex values are only used if
+   a variable cannot be read; keep them in step with tokens.css. */
 function readPalette() {
   const css = getComputedStyle(document.documentElement)
   const token = (name) => css.getPropertyValue(name).trim()
