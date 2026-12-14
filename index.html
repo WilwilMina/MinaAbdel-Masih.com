@@ -14,7 +14,10 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Mina Abdel-Masih</title>
+    <!-- The colour phone browsers tint their address bar with: the page's
+         background (--bg in src/tokens.css). -->
+    <meta name="theme-color" content="#0a0d0b" />
+    <title>Mina Abdel-Masih | Computer Science at NC State</title>
     <!-- The apex is the real URL. All four host variants (http/https x www/apex)
          308 to it, but without this Google has to infer that, and it was
          reporting the www variant as "Page with redirect" / "HTTPS not
@@ -25,8 +28,53 @@
          text it happens to render first. -->
     <meta
       name="description"
-      content="Aspiring software engineer and Computer Science student at NC State focused on AI and full-stack development. See my skills, experience, and resume."
+      content="Mina Abdel-Masih, Computer Science student at NC State. Real-time systems, 3D in the browser and Java backends. Seeking Summer 2027 software internships."
     />
+
+    <!-- Link previews. LinkedIn, iMessage, Slack and Discord read the og:
+         tags; X reads the twitter: ones. The picture is a screenshot of the
+         hero, made by scripts/make-og-image.mjs: run that again when the
+         hero changes. Addresses here must be absolute. Keep the title and
+         description in step with the two above. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Mina Abdel-Masih" />
+    <meta property="og:url" content="https://minaabdel-masih.com/" />
+    <meta property="og:title" content="Mina Abdel-Masih | Computer Science at NC State" />
+    <meta
+      property="og:description"
+      content="Real-time systems, 3D in the browser and Java backends. Projects, skills and resume. Seeking Summer 2027 software internships."
+    />
+    <meta property="og:image" content="https://minaabdel-masih.com/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="The top of Mina Abdel-Masih's portfolio: a green-on-black retro game screen with his name, a short introduction and his stats."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://minaabdel-masih.com/og.png" />
+
+    <!-- Tells search engines who the site is about and which profiles are
+         his, so the name search can show them together. Data, not a script:
+         nothing here runs. The links match src/data/bio.js. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "Mina Abdel-Masih",
+        "url": "https://minaabdel-masih.com/",
+        "image": "https://minaabdel-masih.com/images/portrait.webp",
+        "description": "Computer Science student at North Carolina State University, seeking Summer 2027 software engineering internships.",
+        "affiliation": {
+          "@type": "CollegeOrUniversity",
+          "name": "North Carolina State University"
+        },
+        "sameAs": [
+          "https://www.linkedin.com/in/mina-abdel-masih-93a443217",
+          "https://github.com/WilwilMina"
+        ]
+      }
+    </script>
 
     <!-- Only the weights the site uses (Plex 400 and 600; the two pixel
          fonts have one each). display=swap shows text at once in a stand-in
@@ -40,6 +88,19 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- The page is drawn by JavaScript. Without it, say so and still give
+         the three links that matter instead of a blank screen. -->
+    <noscript>
+      <div style="max-width: 36rem; margin: 4rem auto; padding: 0 1.5rem; font-family: monospace; line-height: 1.6">
+        <h1>Mina Abdel-Masih</h1>
+        <p>Computer Science student at NC State. This site needs JavaScript to run. You can still find Mina here:</p>
+        <ul>
+          <li><a href="/images/Minas_Resume.pdf">Resume (PDF)</a></li>
+          <li><a href="https://www.linkedin.com/in/mina-abdel-masih-93a443217">LinkedIn</a></li>
+          <li><a href="https://github.com/WilwilMina">GitHub</a></li>
+        </ul>
+      </div>
+    </noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
